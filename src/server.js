@@ -146,6 +146,7 @@ export function createServer() {
         catch (e) {
           if (!(e instanceof FlowError)) throw e;
           log('[ABBRUCH]', e.step, e.message, e.siteError || '');
+          if (e.trace) log('[ABLAUF]', e.trace.map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '));
           return send(res, 422, { error: e.message, step: e.step, siteError: e.siteError || null, fields: e.fields || [], ...(e.available ? { available: e.available } : {}) });
         }
         const rec = { id: '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null };

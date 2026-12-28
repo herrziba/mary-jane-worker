@@ -4005,7 +4005,8 @@ function liveKey(){if(!LIVE.key)liveSetup();return LIVE.key;}
   Object.assign(b.style,{position:'fixed',right:'12px',top:'12px',zIndex:9998,padding:'8px 12px',borderRadius:'8px',border:'1px solid #555',background:'#111',color:'#eee',font:'13px system-ui,sans-serif',cursor:'pointer'});
   document.body.appendChild(b);if(!LIVE.key||!st.addr)setTimeout(()=>liveSetup(),800);})();
 async function api(path,opt){opt=opt||{};const h={'Content-Type':'application/json'};if(opt.auth!==false){if(!liveKey())throw new Error('Geräte-Schlüssel fehlt – oben rechts bei Live-Einstellungen eintragen.');h['X-Device-Key']=LIVE.key;}
-  const r=await fetch(LIVE.base+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  let r;try{r=await fetch(LIVE.base+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined,signal:AbortSignal.timeout(opt.method==='POST'&&path==='/api/requests'?120000:30000)});}
+  catch(e){throw new Error('Worker antwortet nicht – bitte nochmal versuchen.');}
   let d=null;try{d=await r.json();}catch(e){}
   if(r.status===401&&opt.auth!==false){LIVE.key=null;try{localStorage.removeItem('mjLiveKey');}catch(e){}if(!d||!d.error)d={error:'Geräte-Schlüssel falsch – bitte neu eintragen.'};liveSetup();}
   if(!r.ok){const e=new Error((d&&d.error)||('Fehler '+r.status));e.status=r.status;e.data=d;throw e;}return d;}

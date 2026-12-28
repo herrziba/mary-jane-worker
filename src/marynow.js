@@ -22,7 +22,12 @@ export class MaryNowSession {
     if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
     if (form !== undefined) { headers['Content-Type'] = 'application/x-www-form-urlencoded'; body = new URLSearchParams(Object.entries(form).filter(([, v]) => v != null)).toString(); }
     const t0 = Date.now();
-    const res = await this.fetch(this.base + path, { method, headers, body, redirect: 'manual' });
+    let res;
+    try { res = await this.fetch(this.base + path, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(path === '/api/checkout' ? 60000 : 25000) }); }
+    catch (e) {
+      this.trace.push({ step: `${method} ${path}`, status: 'timeout', ms: Date.now() - t0 });
+      const err = new Error(`mary.now antwortet nicht (${method} ${path})`); err.status = 504; err.data = { error: 'timeout' }; throw err;
+    }
     this._storeCookies(res);
     const text = await res.text();
     let data = null; try { data = JSON.parse(text); } catch { /* HTML */ }
