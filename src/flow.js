@@ -15,6 +15,7 @@
 import { MaryNowSession, pharmacyList } from './marynow.js';
 import { config } from './config.js';
 import { ageFromDob } from './rules.js';
+import { getOrder, sleekshopReady } from './sleekshop.js';
 
 // Fehlercodes des mary.now-Servers → Text fürs Gerät (gleiche Texte wie auf der Website)
 export const SITE_ERRORS = {
@@ -133,7 +134,11 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
   if (dryRun) return { dryRun: true, stoppedBefore: 'POST /api/checkout', summary, wouldSend: redact(checkoutPayload), trace: s.trace };
   if (!config.realOrdersConfirmed) throw new FlowError('checkout', 'Echte Bestellungen sind nicht freigeschaltet (CONFIRM_REAL_ORDERS=JA fehlt).');
   const res = await step('checkout', () => s.checkout(checkoutPayload));
-  return { dryRun: false, orderId: res && res.orderId, summary, trace: s.trace };
+  const orderId = res && res.orderId;
+  // Sleekshop zählt Bestellnummer und interne ID getrennt (z. B. ID 8082 = Bestellnummer 8083)
+  let orderNumber = null;
+  if (orderId && sleekshopReady()) { try { orderNumber = (await getOrder(orderId)).order_number || null; } catch { /* ohne Nummer weiter */ } }
+  return { dryRun: false, orderId, orderNumber, summary, trace: s.trace };
 }
 
 // Für Protokoll und Gerät: Gesundheitsangaben und Kontaktdaten nicht im Klartext zurückgeben

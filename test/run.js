@@ -95,7 +95,7 @@ await t('Scharf (Testumgebung): Bestellung mit Zahlung vor Ort', async () => {
   const r = await post('/api/requests', sample);
   config.dryRun = true; config.realOrdersConfirmed = false;
   assert.equal(r.status, 201, JSON.stringify(r.body)); real = r.body.request;
-  assert.equal(real.orderId, 50001); assert.equal(mock.state.orders[0].payment, 'onsite'); assert.equal(real.status, 'In Prüfung');
+  assert.equal(real.orderId, 50001); assert.equal(real.orderNumber, 50002); assert.equal(mock.state.orders[0].payment, 'onsite'); assert.equal(real.status, 'In Prüfung');
   assert.equal(real.canMarkPickedUp, false);
 });
 await t('„Abgeholt“ vor dem Rezept → 409', async () => {

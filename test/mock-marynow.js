@@ -45,7 +45,7 @@ export function startMock(port = 0) {
       const id = Number(f.get('id_order'));
       const attrs = { pharma_id: { name: 'pharma_id', value: '62' } };
       if (state.signed.has(id)) attrs.signed = { name: 'signed', value: 'true' };
-      return send(200, { object: 'order', id, attributes: attrs });
+      return send(200, { object: 'order', id, order_number: id + 1, attributes: attrs });
     }
 
     if (!sess) return send(401, { error: 'no_session' });

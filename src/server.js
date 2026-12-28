@@ -27,7 +27,7 @@ function publicRequest(r) {
   const left = status === 'In Prüfung' && r.dryRun ? Math.max(0, Math.ceil((r.createdAt + config.reviewMinutes * 60e3 - Date.now()) / 60e3)) : 0;
   return { id: r.id, createdAt: r.createdAt, status, minutesLeft: left, pharmacy: r.summary.pharmacy.name, totalG: r.summary.totalG,
     items: r.summary.items.map(i => ({ name: i.cultivar || i.name, grams: i.grams })), cartSum: r.summary.cartSum,
-    dryRun: r.dryRun, orderId: r.orderId || null, signedAt: r.signedAt || null, pickedUpAt: r.pickedUpAt || null,
+    dryRun: r.dryRun, orderId: r.orderId || null, orderNumber: r.orderNumber || null, signedAt: r.signedAt || null, pickedUpAt: r.pickedUpAt || null,
     canMarkPickedUp: status === 'Rezept ausgestellt' };
 }
 
@@ -149,7 +149,7 @@ export function createServer() {
           if (e.trace) log('[ABLAUF]', e.trace.map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '));
           return send(res, 422, { error: e.message, step: e.step, siteError: e.siteError || null, fields: e.fields || [], ...(e.available ? { available: e.available } : {}) });
         }
-        const rec = { id: '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null };
+        const rec = { id: result.orderNumber ? '#' + result.orderNumber : '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null, orderNumber: result.orderNumber || null };
         all.unshift(rec); save('requests', all.slice(0, 500));
         log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id, result.summary.pharmacy.name, result.summary.totalG + ' g', 'Summe', result.summary.cartSum);
         return send(res, 201, { request: publicRequest(rec), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
