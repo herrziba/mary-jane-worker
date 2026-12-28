@@ -44,7 +44,12 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
     try { return await fn(); } catch (e) {
       if (e instanceof FlowError) throw e;
       const code = e.data && e.data.error;
-      throw new FlowError(name, SITE_ERRORS[code] || e.message, { siteError: code || null, fields: (e.data && e.data.fields) || [], trace: s.trace });
+      const detail = e.data ? (e.data.message || e.data.error || JSON.stringify(e.data)).toString().slice(0, 160) : '';
+      const msg = name === 'coupon'
+        ? `mary.now hat den CODE ${config.checkoutCode} abgelehnt${detail ? ' (' + detail + ')' : ''}.`
+        : (SITE_ERRORS[code] || (detail ? `${e.message} – ${detail}` : e.message));
+      console.log('[mary.now]', name, e.status, JSON.stringify(e.data || null).slice(0, 500));
+      throw new FlowError(name, msg, { siteError: code || null, fields: (e.data && e.data.fields) || [], trace: s.trace });
     }
   };
 
