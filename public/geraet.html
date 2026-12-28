@@ -3977,11 +3977,37 @@ function newBadge(cx,cy,R,t){const c=2,sp=14,r=R*0.64,rot=t/9000,pulse=1+0.04*Ma
    Apotheken, Bestand, Kopplung, Anfrage und Status kommen echt vom Worker / von mary.now. */
 const LIVE={base:location.origin,key:null};
 try{LIVE.key=localStorage.getItem('mjLiveKey');}catch(e){}
-function liveKey(force){if(!LIVE.key||force){const k=window.prompt('Geräte-Schlüssel (DEVICE_KEYS aus Railway):',LIVE.key||'');if(k){LIVE.key=k.trim();try{localStorage.setItem('mjLiveKey',LIVE.key);}catch(e){}}}return LIVE.key;}
-async function api(path,opt){opt=opt||{};const h={'Content-Type':'application/json'};if(opt.auth!==false){h['X-Device-Key']=liveKey()||'';}
+/* Einstellungen als Formular über dem Gerät (prompt() geht nicht in jedem Browser) */
+function liveSetup(onDone){let ov=document.getElementById('liveSetup');if(ov)ov.remove();ov=document.createElement('div');ov.id='liveSetup';
+  const a=st.addr||{};const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  ov.innerHTML='<form style="background:#111;color:#eee;border:1px solid #555;border-radius:12px;padding:20px;width:min(380px,92vw);font:14px system-ui,sans-serif">'+
+   '<div style="font-weight:700;font-size:17px;margin-bottom:12px">Live-Einstellungen</div>'+
+   '<label>Geräte-Schlüssel (DEVICE_KEYS aus Railway)<input name="key" type="password" autocomplete="off" value="'+esc(LIVE.key)+'"></label>'+
+   '<div style="margin:14px 0 4px;font-weight:600">Adresse (für die Apotheken-Suche auf mary.now)</div>'+
+   '<label>Straße<input name="street" value="'+esc(a.street)+'"></label><label>Hausnummer<input name="number" value="'+esc(a.number)+'"></label>'+
+   '<label>PLZ<input name="zip" inputmode="numeric" maxlength="5" value="'+esc(a.zip)+'"></label><label>Ort<input name="city" value="'+esc(a.city||'Hamburg')+'"></label>'+
+   '<div id="lsErr" style="color:#ff8a80;min-height:18px;margin-top:6px"></div>'+
+   '<div style="display:flex;gap:8px;margin-top:6px"><button type="button" id="lsX">Abbrechen</button><button style="flex:1;background:#f4f20e;color:#111;font-weight:700">Speichern</button></div></form>';
+  Object.assign(ov.style,{position:'fixed',inset:'0',background:'rgba(0,0,0,.6)',display:'flex',alignItems:'center',justifyContent:'center',zIndex:9999});
+  ov.querySelectorAll('label').forEach(l=>Object.assign(l.style,{display:'block',marginTop:'8px',fontSize:'12px',color:'#bbb'}));
+  ov.querySelectorAll('input').forEach(i=>Object.assign(i.style,{display:'block',width:'100%',boxSizing:'border-box',marginTop:'3px',padding:'9px',fontSize:'16px',borderRadius:'8px',border:'1px solid #666',background:'#000',color:'#fff'}));
+  ov.querySelectorAll('button').forEach(b=>Object.assign(b.style,{padding:'10px 14px',borderRadius:'8px',border:'1px solid #666',cursor:'pointer',fontSize:'15px'}));
+  const f=ov.querySelector('form');ov.querySelector('#lsX').onclick=()=>ov.remove();
+  ['keydown','keyup','keypress'].forEach(ev=>ov.addEventListener(ev,e=>e.stopPropagation(),true));
+  f.onsubmit=e=>{e.preventDefault();const v=n=>f.elements[n].value.trim();const err=ov.querySelector('#lsErr');
+    if(!v('key')){err.textContent='Bitte den Geräte-Schlüssel eintragen.';return;}
+    if(!v('street')||!v('number')||!/^\d{5}$/.test(v('zip'))||!v('city')){err.textContent='Bitte die Adresse vollständig eintragen (PLZ 5-stellig).';return;}
+    LIVE.key=v('key');try{localStorage.setItem('mjLiveKey',LIVE.key);}catch(x){}
+    st.addr={street:v('street'),number:v('number'),zip:v('zip'),city:v('city')};save();ov.remove();toast('Gespeichert',1500);onDone&&onDone();};
+  document.body.appendChild(ov);setTimeout(()=>f.elements[LIVE.key?'street':'key'].focus(),50);}
+function liveKey(){if(!LIVE.key)liveSetup();return LIVE.key;}
+(function(){const b=document.createElement('button');b.textContent='⚙ Live-Einstellungen';b.onclick=()=>liveSetup();
+  Object.assign(b.style,{position:'fixed',right:'12px',top:'12px',zIndex:9998,padding:'8px 12px',borderRadius:'8px',border:'1px solid #555',background:'#111',color:'#eee',font:'13px system-ui,sans-serif',cursor:'pointer'});
+  document.body.appendChild(b);if(!LIVE.key||!st.addr)setTimeout(()=>liveSetup(),800);})();
+async function api(path,opt){opt=opt||{};const h={'Content-Type':'application/json'};if(opt.auth!==false){if(!liveKey())throw new Error('Geräte-Schlüssel fehlt – oben rechts bei Live-Einstellungen eintragen.');h['X-Device-Key']=LIVE.key;}
   const r=await fetch(LIVE.base+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
   let d=null;try{d=await r.json();}catch(e){}
-  if(r.status===401&&opt.auth!==false){LIVE.key=null;try{localStorage.removeItem('mjLiveKey');}catch(e){}}
+  if(r.status===401&&opt.auth!==false){LIVE.key=null;try{localStorage.removeItem('mjLiveKey');}catch(e){}if(!d||!d.error)d={error:'Geräte-Schlüssel falsch – bitte neu eintragen.'};liveSetup();}
   if(!r.ok){const e=new Error((d&&d.error)||('Fehler '+r.status));e.status=r.status;e.data=d;throw e;}return d;}
 online=function(){return navigator.onLine!==false;};
 
@@ -3993,11 +4019,7 @@ function errScreen(title,msg,again){return listScreen({title,top:()=>{const p=P(
   items:[].concat(again?[{label:'Nochmal versuchen',on:()=>{pop();again();}}]:[]).concat([{label:'Zurück',on:()=>pop()}])});}
 
 /* Adresse (für mary.now nötig) */
-function liveAddr(force){let a=st.addr;if(!a||force){a=a||{};const q=(l,v)=>{const r=window.prompt(l,v||'');return r==null?null:r.trim();};
-  const street=q('Straße (ohne Hausnummer):',a.street);if(street==null)return null;const number=q('Hausnummer:',a.number);if(number==null)return null;
-  const zip=q('PLZ:',a.zip);if(zip==null)return null;const city=q('Ort:',a.city||'Hamburg');if(city==null)return null;
-  if(!street||!number||!/^\d{5}$/.test(zip)||!city){toast('Adresse unvollständig',2000);return null;}
-  st.addr={street,number,zip,city};save();a=st.addr;}return a;}
+function liveAddr(){if(!st.addr){liveSetup();return null;}return st.addr;}
 
 /* ---------- Kopplung mit dem mary.now-Konto ---------- */
 pairScreen=function(){const S={sel:0,info:null,start:null,err:null,last:0,
@@ -4043,7 +4065,7 @@ apoPicker=function(o){const go=plz=>{st.lastPlz=plz;save();push(waitScreen(o.tit
 
 /* ---------- Anfrage starten: Konto + Adresse nötig ---------- */
 const _startRezept=startRezept;
-startRezept=function(){if(!liveKey()){toast('Geräte-Schlüssel fehlt',2000);return;}if(!st.paired||!st.paired.live){push(pairNeeded());return;}
+startRezept=function(){if(!liveKey()){return;}if(!st.paired||!st.paired.live){push(pairNeeded());return;}
   if(!liveAddr()){return;}_startRezept();};
 
 /* ---------- Mengen in der Packungsgröße der Sorte (3 g / 5 g) ---------- */
