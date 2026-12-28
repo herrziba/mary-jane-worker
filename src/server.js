@@ -151,6 +151,7 @@ export function createServer() {
         }
         const rec = { id: result.orderNumber ? '#' + result.orderNumber : '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null, orderNumber: result.orderNumber || null };
         all.unshift(rec); save('requests', all.slice(0, 500));
+        log('[ABLAUF]', (result.trace || []).map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '), '· gesamt', (result.trace || []).reduce((a, x) => a + (x.ms || 0), 0) + 'ms');
         log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id, result.summary.pharmacy.name, result.summary.totalG + ' g', 'Summe', result.summary.cartSum);
         return send(res, 201, { request: publicRequest(rec), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
       }
