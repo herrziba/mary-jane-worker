@@ -112,7 +112,15 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
   });
   // 7) Stand der Kasse (Warenkorb, Summen)
   state = await step('checkoutState', () => s.me()) || state;
-  if (state && state.canPayOnSite === false) throw new FlowError('checkoutState', 'Zahlung vor Ort ist für dieses Konto gerade nicht möglich.');
+  const kasse = st => st ? `Konto ${st.user ? 'angemeldet' : 'NICHT angemeldet'}, CODE ${st.hasCoupon ? 'drin' : 'fehlt'}, Summe ${st.cart ? st.cart.sum : '?'}` : 'kein Stand';
+  if (state && state.canPayOnSite === false) {
+    console.log('[mary.now] canPayOnSite=false –', kasse(state), JSON.stringify((state.cart && state.cart.contents || []).map(c => [c.type, c.name, c.sum_price])));
+    // einmal neu versuchen: CODE erneut einlösen, Stand neu holen
+    try { await s.coupon(config.checkoutCode); } catch { /* schon drin */ }
+    state = await s.me().catch(() => state);
+    if (state && state.canPayOnSite === false)
+      throw new FlowError('checkoutState', `Zahlung vor Ort ist laut mary.now gerade nicht möglich (${kasse(state)}).`);
+  }
   const checkoutPayload = {
     firstname: p.firstname, lastname: p.lastname, email: p.email, phone: p.phone, birthday: p.dob,
     street: a.street, number: a.number, zip: a.zip, city: a.city,
