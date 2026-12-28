@@ -33,12 +33,14 @@ function pickProfile(u) {
 }
 
 // Liefert eine angemeldete Sitzung für das Gerät (meldet sich bei Bedarf neu an)
-export async function sessionFor(device, fetchImpl = fetch) {
+// fresh=true: immer neue Sitzung mit frischer Anmeldung (wie ein neuer Browser) – für jede Anfrage,
+// damit kein alter Warenkorb/CODE-Zustand aus der letzten Bestellung in der Sitzung hängt
+export async function sessionFor(device, fetchImpl = fetch, { fresh = false } = {}) {
   const acc = getAccount(device);
   if (!acc) return null;
   const s = new MaryNowSession(config.marynowBase, fetchImpl).importCookies(acc.cookies);
   let me = null;
-  try { me = await s.me(); } catch { /* Sitzung abgelaufen */ }
+  if (!fresh) { try { me = await s.me(); } catch { /* Sitzung abgelaufen */ } }
   if (!me || !me.user) {
     const { email, password } = decrypt(acc.cred);
     s.importCookies({});

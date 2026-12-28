@@ -103,7 +103,7 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
   // 6) CODE an der Kasse (Pflicht für Zahlung vor Ort)
   // Ist der CODE im Warenkorb des Kontos schon drin, lehnt mary.now ein zweites Einlösen ab → dann einfach weiter
   let state = await step('coupon', async () => {
-    try { return await s.coupon(config.checkoutCode); }
+    try { const r = await s.coupon(config.checkoutCode); console.log('[mary.now] CODE eingelöst, hasCoupon=' + (r && r.hasCoupon)); return r; }
     catch (e) {
       const st = await s.me().catch(() => null);
       if (st && st.hasCoupon) { console.log('[mary.now] CODE war schon eingelöst – weiter'); return st; }

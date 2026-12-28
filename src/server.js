@@ -140,7 +140,7 @@ export function createServer() {
         if (!checked.ok) return send(res, 422, { error: 'Anfrage ungültig', details: checked.errors });
         let result;
         try {
-          const account = await sessionFor(device).catch(e => { throw new FlowError('pairing', e.message); });
+          const account = await sessionFor(device, fetch, { fresh: true }).catch(e => { throw new FlowError('pairing', e.message); });
           result = await runFlow(body, { account });
         }
         catch (e) {
