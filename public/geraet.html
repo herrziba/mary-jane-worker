@@ -3940,10 +3940,10 @@ function catScene2(e,t){const p0=P(),c=H<150&&!p0?2:3,groupW=37*c,cx=Math.round(
   g.fillRect(end-c,floor-c,2*c,c);
   return {c,floor};}
 SEND_FX.aes=function(S,e,t){const p=P(),T=window.SEND_T;
- if(e<T.hit){catScene2(e,t);
+ if(e<T.hit){catScene2(S.catT0?(NOW-S.catT0)/1000:e,t);
    const pct=sendPct(clamp(e/T.hit,0,1));if(S._pct!==pct){if(S._pct!=null){beep(150,0.07,'sine',0.5);beep(2200,0.006,'triangle',0.06);}S._pct=pct;S._pj=e;}
    const cells=p?12:20,x0=24,bw=W-48,by=H-24,bh=10,gap=2,cw=(bw-4-gap*(cells-1))/cells,n=Math.round(pct/100*cells);
-   {const dots='.'.repeat(1+Math.floor(e*2.5)%3),l1=TR('FRAGEBOGEN WIRD ZUR TELEMEDIZIN ÜBERTRAGEN'),l2=TR('BITTE WARTEN')+dots;
+   {const dots='.'.repeat(1+Math.floor(e*2.5)%3),l1=TR('FRAGEBOGEN WIRD ZUR TELEMEDIZIN ÜBERTRAGEN'),l2=TR(S.waiting?'WARTE AUF MARY.NOW':'BITTE WARTEN')+dots;
     if(p){ptxt(TR('FRAGEBOGEN WIRD'),W/2,by-40,{size:6,a:'center',raw:1});ptxt(TR('ZUR TELEMEDIZIN ÜBERTRAGEN'),W/2,by-30,{size:6,a:'center',raw:1});ptxt(l2,W/2,by-16,{size:6,a:'center',tone:0.45,raw:1});}
     else{ptxt(l1,W/2,by-30,{size:6,a:'center',raw:1});ptxt(l2,W/2,by-18,{size:6,a:'center',tone:0.45,raw:1});}}
    frame(x0,by,bw,bh);for(let i=0;i<n;i++){g.fillStyle=toneStyle(0);g.fillRect(Math.round(x0+2+i*(cw+gap)),by+2,Math.max(1,Math.round(cw)),bh-4);}
@@ -4093,16 +4093,23 @@ doSend=function(extraPatient){if(!online()){fail();toast('Keine Verbindung',2000
   const body={address:st.addr,pharmacyId:APOS[RZ.apo].id,items:RZ.cart.map(c=>({productId:PR()[c.s].id,grams:c.g})),answers:liveAnswers()};
   if(extraPatient)body.patient=extraPatient;
   let res=null,err=null;api('/api/requests',{method:'POST',body}).then(r=>res=r).catch(e=>err=e);
-  push(wowSend({after:()=>{
-    if(!res&&!err){toast('Warte auf mary.now …',1500);return;}
-    if(err){const d=err.data||{};
-      if(d.step==='patient'&&(d.fields||[]).includes('dob')){replace(dateEdit({title:'GEBURTSDATUM',value:'01.01.1990',onDone:v=>{pop();doSend({dob:v});}}));return;}
-      replace(errScreen('ANFRAGE',(d.error||err.message)+(d.step?' ['+d.step+']':''),()=>doSend(extraPatient)));return;}
-    const r=res.request;
+  const showErr=()=>{const d=err.data||{};
+    if(d.step==='patient'&&(d.fields||[]).includes('dob')){replace(dateEdit({title:'GEBURTSDATUM',value:'01.01.1990',onDone:v=>{pop();doSend({dob:v});}}));return;}
+    replace(errScreen('ANFRAGE',(d.error||err.message)+(d.step?' ['+d.step+']':''),()=>doSend(extraPatient)));};
+  const showOk=()=>{const r=res.request;
     RZ.cart.forEach(c=>st.orders.unshift({id:r.id,d:fbDate(),s:PR()[c.s].n,g:c.g,a:APOS[RZ.apo].n,e:c.g*PR()[c.s].p,st:r.status,ts:Date.now(),live:true,dry:!!r.dryRun}));save();
     replace(infoScreen({title:'GESENDET',y:26,big:r.dryRun?'TROCKENLAUF':'GESENDET',
       lines:r.dryRun?['Ablauf auf mary.now bis vor „Bestellen“ – nichts bestellt.','Summe '+eur(r.cartSum||0)+' · '+r.pharmacy]:['Bestellung '+(r.orderNumber||r.orderId||r.id)+' angelegt.','Zahlung vor Ort · '+r.pharmacy,'Alle Infos kommen per E-Mail.'],
-      btn:'FERTIG',on:()=>{home();push(mainMenu());}}));}}));};
+      btn:'FERTIG',on:()=>{home();push(mainMenu());}}));};
+  const ws=wowSend({after:()=>{if(res)showOk();else if(err)showErr();}});
+  /* Die Übertragung läuft, bis mary.now geantwortet hat: kurz vor dem Ziel hält der Ladebalken an
+     (Katze spielt weiter, Text „Warte auf mary.now“). Bei einem Fehler geht es direkt zur Meldung. */
+  const hold=((window.SEND_T&&SEND_T.hit)||2.3)-0.35,e0=ws.enter.bind(ws),u0=ws.update.bind(ws);
+  ws.enter=function(){e0();this.catT0=NOW;this.lastU=NOW;};
+  ws.update=function(){const dt=NOW-(this.lastU||NOW);this.lastU=NOW;
+    if(err&&!this._shown){this._shown=true;fail();showErr();return;}
+    const e=(NOW-this.t0)/1000;this.waiting=!res&&!err&&e>=hold;if(this.waiting)this.t0+=dt;u0();};
+  push(ws);};
 
 /* ---------- Status vom Worker ---------- */
 function liveSync(){if(!LIVE.key)return Promise.resolve();return api('/api/requests').then(d=>{let ch=false;(d.requests||[]).forEach(r=>{(st.orders||[]).forEach(o=>{if(o.live&&o.id===r.id&&o.st!==r.status){o.st=r.status;ch=true;}});});if(ch)save();}).catch(()=>{});}
