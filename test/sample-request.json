@@ -1,0 +1,42 @@
+{
+  "address": {
+    "street": "Max-Brauer-Allee",
+    "number": "84",
+    "zip": "22765",
+    "city": "Hamburg"
+  },
+  "pharmacyId": 62,
+  "items": [
+    {
+      "productId": 2577,
+      "grams": 6
+    },
+    {
+      "productId": 2600,
+      "grams": 5
+    }
+  ],
+  "answers": {
+    "f3": true,
+    "f8": false,
+    "f9": "Schlafstörung",
+    "f10": "Nein",
+    "f11": "größer als 5",
+    "f12": "über 12 Monate",
+    "f14": "Ja",
+    "f15": "Hausarzt",
+    "f16": "Nein",
+    "f17": "Nein",
+    "f18": "Nein, keine weiteren",
+    "f19": "Nein",
+    "f20": "Nein",
+    "f21": "Nein",
+    "f22": "Nein",
+    "f23": "Ja",
+    "f24": "Nein",
+    "f25": [
+      "Steigerung der Lebensqualität",
+      "Linderung von Symptomen"
+    ]
+  }
+}

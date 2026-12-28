@@ -1,0 +1,16 @@
+{
+  "name": "mary-jane-worker",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Worker für das mary-jane-Gerät: führt den Ablauf der mary.now-Website mit den Antworten vom Gerät aus (Trockenlauf bis vor die Kasse).",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "BFARM_DISABLED=true node test/run.js",
+    "mock": "node test/mock-marynow.js"
+  }
+}

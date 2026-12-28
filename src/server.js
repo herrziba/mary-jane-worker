@@ -1,0 +1,201 @@
+// mary-jane-worker: kleine HTTP-API für das Gerät (ohne externe Pakete).
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { config } from './config.js';
+import { load, save } from './store.js';
+import { validateRequest } from './rules.js';
+import { runFlow, FlowError } from './flow.js';
+import { MaryNowSession, pharmacyList } from './marynow.js';
+import { FIELDS } from './questionnaire.js';
+import { getAccount, publicAccount, removeAccount, sessionFor } from './accounts.js';
+import { startPairing, pairLogin, pairRegisterStart, pairRegisterVerify, PAIR_PAGE } from './pairing.js';
+import { getOrder, isSigned, sleekshopReady } from './sleekshop.js';
+import { checkBfarm, newOnMarket } from './bfarm.js';
+
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+// Status fürs Gerät: In Prüfung → Rezept ausgestellt (signed in Sleekshop) → Abgeholt (am Gerät bestätigt)
+function statusOf(r, now = Date.now()) {
+  if (r.pickedUpAt) return 'Abgeholt';
+  if (r.dryRun) return now - r.createdAt < config.reviewMinutes * 60e3 ? 'In Prüfung' : 'Rezept ausgestellt'; // Simulation
+  return r.signed ? 'Rezept ausgestellt' : 'In Prüfung';
+}
+
+function publicRequest(r) {
+  const status = statusOf(r);
+  const left = status === 'In Prüfung' && r.dryRun ? Math.max(0, Math.ceil((r.createdAt + config.reviewMinutes * 60e3 - Date.now()) / 60e3)) : 0;
+  return { id: r.id, createdAt: r.createdAt, status, minutesLeft: left, pharmacy: r.summary.pharmacy.name, totalG: r.summary.totalG,
+    items: r.summary.items.map(i => ({ name: i.cultivar || i.name, grams: i.grams })), cartSum: r.summary.cartSum,
+    dryRun: r.dryRun, orderId: r.orderId || null, signedAt: r.signedAt || null, pickedUpAt: r.pickedUpAt || null,
+    canMarkPickedUp: status === 'Rezept ausgestellt' };
+}
+
+function send(res, code, body) {
+  const data = JSON.stringify(body);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end(data);
+}
+
+function sendHtml(res, html) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' });
+  res.end(html);
+}
+
+async function readJson(req, limit = 64 * 1024) {
+  let size = 0; const chunks = [];
+  for await (const c of req) { size += c.length; if (size > limit) throw Object.assign(new Error('Anfrage zu groß'), { code: 413 }); chunks.push(c); }
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw Object.assign(new Error('Ungültiges JSON'), { code: 400 }); }
+}
+
+function deviceOf(req) {
+  const key = req.headers['x-device-key'];
+  if (!key) return null;
+  const ok = config.deviceKeys.some(k => k.length === key.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(key)));
+  return ok ? crypto.createHash('sha256').update(key).digest('hex').slice(0, 12) : null;
+}
+
+// Apotheken-Suche über die Website; merkt sich die Kategorie für den Bestand
+const phCache = new Map();
+async function findPharmacies(plz) {
+  const s = new MaryNowSession(config.marynowBase);
+  let geo = { lat: null, lon: null };
+  try { const h = await s.searchAddress(plz + ' Deutschland'); if (Array.isArray(h) && h[0]) geo = { lat: parseFloat(h[0].lat), lon: parseFloat(h[0].lon) }; } catch { /* ohne Koordinaten weiter */ }
+  const list = pharmacyList(await s.pharmacies({ zip: plz, lat: geo.lat, lon: geo.lon }));
+  list.forEach(ph => phCache.set(String(ph.id), ph));
+  return list;
+}
+const publicPharmacy = ph => ({ id: ph.id, name: ph.name, street: ph.street, zip: ph.zip, city: ph.city, distance: ph.distance ?? null,
+  isOpen: ph.isOpen ?? null, openingToday: ph.openingToday || null, pickup: ph.pickup !== false, express: !!ph.express });
+
+export function createServer() {
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    const p = url.pathname;
+    try {
+      if (req.method === 'GET' && p === '/health')
+        return send(res, 200, { ok: true, dryRun: config.dryRun, realOrders: !config.dryRun && config.realOrdersConfirmed, site: config.marynowBase, code: config.checkoutCode });
+
+      // Kopplungsseite (wird am Handy über den QR-Code des Geräts geöffnet)
+      if (req.method === 'GET' && p === '/koppeln') return sendHtml(res, PAIR_PAGE);
+      if (req.method === 'POST' && p === '/koppeln/login') return send(res, 200, await pairLogin(await readJson(req)));
+      if (req.method === 'POST' && p === '/koppeln/register/start') return send(res, 200, await pairRegisterStart(await readJson(req)));
+      if (req.method === 'POST' && p === '/koppeln/register/verify') return send(res, 200, await pairRegisterVerify(await readJson(req)));
+
+      // Öffentliche Lese-Endpunkte (direkt von der mary.now-Website)
+      if (req.method === 'GET' && p === '/api/questionnaire') return send(res, 200, { fields: FIELDS });
+      if (req.method === 'GET' && p === '/api/pharmacies') {
+        const plz = url.searchParams.get('plz') || '';
+        if (!/^\d{5}$/.test(plz)) return send(res, 400, { error: 'plz: 5 Ziffern' });
+        const list = await findPharmacies(plz);
+        return send(res, 200, { pharmacies: list.map(publicPharmacy) });
+      }
+      let m;
+      if (req.method === 'GET' && (m = /^\/api\/pharmacies\/(\d+)\/stock$/.exec(p))) {
+        const ph = phCache.get(m[1]);
+        if (!ph) return send(res, 404, { error: 'Apotheke unbekannt – zuerst /api/pharmacies?plz= abfragen' });
+        const data = await new MaryNowSession(config.marynowBase).category(ph.productCategory);
+        const products = (data && data.items || []).filter(x => x.type === 'product').map(x => ({
+          id: x.id, name: x.name, cultivar: String(x.shortDescription || '').split(/<br\s*\/?>/i)[0].trim(),
+          details: String(x.shortDescription || '').split(/<br\s*\/?>/i).map(t => t.replace(/[\u200b\s]+/g, ' ').trim()).filter(Boolean).slice(1),
+          price: x.price, size: x.size, unit: x.unit, step: Number(x.size) || 5, stock: x.stockActive ? x.stock : null, image: x.image }));
+        return send(res, 200, { pharmacy: publicPharmacy(ph), products });
+      }
+      if (req.method === 'GET' && p === '/api/new-on-market') return send(res, 200, newOnMarket());
+
+      // Ab hier nur mit Geräte-Schlüssel
+      const device = deviceOf(req);
+      if (!device) return send(res, 401, { error: 'Geräte-Schlüssel fehlt oder ungültig' });
+      const all = load('requests', []);
+
+      // Kopplung
+      if (req.method === 'POST' && p === '/api/pair/start') {
+        const origin = `${req.headers['x-forwarded-proto'] || 'http'}://${req.headers.host}`;
+        return send(res, 200, startPairing(device, origin));
+      }
+      if (req.method === 'GET' && p === '/api/pair') return send(res, 200, publicAccount(getAccount(device)));
+      if (req.method === 'DELETE' && p === '/api/pair') return send(res, 200, { removed: removeAccount(device) });
+
+      if (req.method === 'POST' && p === '/api/requests') {
+        const body = await readJson(req);
+        const checked = validateRequest(body);
+        if (!checked.ok) return send(res, 422, { error: 'Anfrage ungültig', details: checked.errors });
+        let result;
+        try {
+          const account = await sessionFor(device).catch(e => { throw new FlowError('pairing', e.message); });
+          result = await runFlow(body, { account });
+        }
+        catch (e) {
+          if (!(e instanceof FlowError)) throw e;
+          log('[ABBRUCH]', e.step, e.message, e.siteError || '');
+          return send(res, 422, { error: e.message, step: e.step, siteError: e.siteError || null, fields: e.fields || [], ...(e.available ? { available: e.available } : {}) });
+        }
+        const rec = { id: '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null };
+        all.unshift(rec); save('requests', all.slice(0, 500));
+        log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id, result.summary.pharmacy.name, result.summary.totalG + ' g', 'Summe', result.summary.cartSum);
+        return send(res, 201, { request: publicRequest(rec), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
+      }
+      if (req.method === 'GET' && p === '/api/requests')
+        return send(res, 200, { requests: all.filter(r => r.device === device).map(publicRequest) });
+      if (req.method === 'POST' && (m = /^\/api\/requests\/(.+)\/picked-up$/.exec(p))) {
+        const r = all.find(x => x.device === device && x.id === decodeURIComponent(m[1]));
+        if (!r) return send(res, 404, { error: 'nicht gefunden' });
+        if (statusOf(r) !== 'Rezept ausgestellt') return send(res, 409, { error: 'Abholen geht erst, wenn das Rezept ausgestellt ist.' });
+        r.pickedUpAt = Date.now(); save('requests', all);
+        return send(res, 200, { request: publicRequest(r) });
+      }
+      if (req.method === 'GET' && (m = /^\/api\/requests\/(.+)$/.exec(p))) {
+        const r = all.find(x => x.device === device && x.id === decodeURIComponent(m[1]));
+        return r ? send(res, 200, { request: publicRequest(r) }) : send(res, 404, { error: 'nicht gefunden' });
+      }
+      if (req.method === 'POST' && p === '/api/new-on-market/check') {
+        const r = await checkBfarm();
+        return send(res, 200, { ...r, ...newOnMarket() });
+      }
+      return send(res, 404, { error: 'unbekannter Pfad' });
+    } catch (e) {
+      log('Fehler', p, e.message);
+      return send(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message });
+    }
+  });
+}
+
+// Rezept-Status: nur offene, echte Bestellungen, selten (Sleekshop nicht im Minutentakt belasten)
+export async function checkSigned(fetchImpl = fetch) {
+  if (!sleekshopReady()) return { checked: 0, skipped: 'Sleekshop-Zugang fehlt' };
+  const all = load('requests', []);
+  const open = all.filter(r => !r.dryRun && r.orderId && !r.signed && !r.pickedUpAt && Date.now() - r.createdAt < 14 * 864e5);
+  let signed = 0;
+  for (const r of open) {
+    try { if (isSigned(await getOrder(r.orderId, fetchImpl))) { r.signed = true; r.signedAt = Date.now(); signed++; } }
+    catch (e) { log('Status-Fehler', r.id, e.message); }
+  }
+  if (signed) save('requests', all);
+  return { checked: open.length, signed };
+}
+
+function scheduleStatus() {
+  setInterval(() => checkSigned().then(r => r.checked && log('Rezept-Status geprüft', r)), config.statusEveryMinutes * 60e3);
+}
+
+// BfArM-Abgleich im Hintergrund
+function scheduleBfarm() {
+  const run = async () => {
+    try { const r = await checkBfarm(); log('BfArM geprüft', r); } catch (e) { log('BfArM-Fehler', e.message); }
+  };
+  const s = load('bfarm', { checkedAt: 0 });
+  const due = !s.checkedAt || Date.now() - s.checkedAt >= config.bfarmEveryHours * 3600e3;
+  if (due) setTimeout(run, 5000);
+  setInterval(() => {
+    const st = load('bfarm', { checkedAt: 0 });
+    if (Date.now() - st.checkedAt >= config.bfarmEveryHours * 3600e3) run();
+  }, 15 * 60e3);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  createServer().listen(config.port, () => {
+    log(`mary-jane-worker läuft auf Port ${config.port} · Trockenlauf: ${config.dryRun ? 'AN' : 'AUS'} · Code: ${config.checkoutCode}`);
+    if (process.env.BFARM_DISABLED !== 'true') scheduleBfarm();
+    scheduleStatus();
+  });
+}
