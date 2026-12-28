@@ -58,6 +58,10 @@ In der Testumgebung darf `DRY_RUN=false` + `CONFIRM_REAL_ORDERS=JA` gesetzt werd
 4. Variablen aus `.env.example` setzen (mindestens `DEVICE_KEYS`, `PUBLIC_URL`, `SECRET_KEY`, Sleekshop-Zugang).
 5. Unter Settings → Networking eine Domain erzeugen. `/health` muss `"dryRun": true` zeigen.
 
+## Emulator im Live-Modus
+
+Unter `/geraet` liefert der Worker den T-Embed-Emulator im Live-Modus aus. Er fragt einmal nach dem Geräte-Schlüssel (`DEVICE_KEYS`) und der Adresse und nutzt dann echte Daten: Kopplung per QR-Code, Apotheken, Bestand, Anfrage, Status, „Abgeholt“. Die Datei ist `public/geraet.html` (gebaut aus dem Emulator-Code, Ziel `live`).
+
 ## Endpunkte fürs Gerät
 
 | Methode | Pfad | Schlüssel |

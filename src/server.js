@@ -1,5 +1,6 @@
 // mary-jane-worker: kleine HTTP-API für das Gerät (ohne externe Pakete).
 import http from 'node:http';
+import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { config } from './config.js';
 import { load, save } from './store.js';
@@ -75,6 +76,21 @@ export function createServer() {
     try {
       if (req.method === 'GET' && p === '/health')
         return send(res, 200, { ok: true, dryRun: config.dryRun, realOrders: !config.dryRun && config.realOrdersConfirmed, site: config.marynowBase, code: config.checkoutCode });
+
+      // Emulator im Live-Modus (spricht mit diesem Worker)
+      if (req.method === 'GET' && (p === '/geraet' || p === '/geraet/')) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return fs.createReadStream(new URL('../public/geraet.html', import.meta.url)).pipe(res);
+      }
+      // Produktbilder aus Sleekshop über den Worker (gleiche Herkunft für den Emulator)
+      if (req.method === 'GET' && p === '/api/img') {
+        let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { return send(res, 400, { error: 'u fehlt' }); }
+        if (u.protocol !== 'https:' || !/(^|\.)sleekshop\.net$/.test(u.hostname)) return send(res, 400, { error: 'nur Sleekshop-Bilder' });
+        const r = await fetch(u);
+        if (!r.ok) return send(res, 502, { error: 'Bild nicht erreichbar' });
+        res.writeHead(200, { 'Content-Type': r.headers.get('content-type') || 'image/jpeg', 'Cache-Control': 'public, max-age=86400' });
+        return res.end(Buffer.from(await r.arrayBuffer()));
+      }
 
       // Kopplungsseite (wird am Handy über den QR-Code des Geräts geöffnet)
       if (req.method === 'GET' && p === '/koppeln') return sendHtml(res, PAIR_PAGE);
