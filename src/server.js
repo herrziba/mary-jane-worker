@@ -79,8 +79,10 @@ export function createServer() {
 
       // Emulator im Live-Modus (spricht mit diesem Worker)
       if (req.method === 'GET' && (p === '/geraet' || p === '/geraet/')) {
+        let html;
+        try { html = fs.readFileSync(new URL('../public/geraet.html', import.meta.url)); } catch { return send(res, 404, { error: 'geraet.html fehlt' }); }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-        return fs.createReadStream(new URL('../public/geraet.html', import.meta.url)).pipe(res);
+        return res.end(html);
       }
       // Produktbilder aus Sleekshop über den Worker (gleiche Herkunft für den Emulator)
       if (req.method === 'GET' && p === '/api/img') {
