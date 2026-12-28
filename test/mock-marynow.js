@@ -85,6 +85,7 @@ export function startMock(port = 0) {
     }
     if (url.pathname === '/api/coupon' && req.method === 'POST') {
       if (json().code !== 'NOW') return send(400, { error: 'invalid_coupon' });
+      if (sess.coupon && state.strictCoupon) return send(422, { error: 'coupon_already_used' });
       if (sess.cart && !sess.coupon) { sess.cart.sum = (parseFloat(sess.cart.sum) - 9).toFixed(2); sess.coupon = true; }
       return send(200, { user, cart: sess.cart, hasCoupon: sess.coupon, canPayOnSite: !!user && sess.coupon });
     }

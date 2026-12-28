@@ -77,6 +77,12 @@ await t('Abgelaufene Sitzung → Worker meldet sich selbst neu an', async () => 
   mock.state.sessions.clear();
   const r = await post('/api/requests', sample); assert.equal(r.status, 201, JSON.stringify(r.body));
 });
+await t('CODE schon im Warenkorb (422) → trotzdem weiter', async () => {
+  mock.state.strictCoupon = true;
+  for (const ss of mock.state.sessions.values()) ss.coupon = true;
+  const r = await post('/api/requests', sample); mock.state.strictCoupon = false;
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+});
 await t('Ausschlusskriterium → Meldung der Website', async () => {
   const b = clone(sample); b.answers.f20 = 'Ja';
   const r = await post('/api/requests', b); assert.equal(r.body.siteError, 'treatment_not_possible');
