@@ -32,7 +32,7 @@ export function checkAnswers(a) {
     if (f.type === 'bool' && typeof v !== 'boolean') errors.push(`${id}: ja/nein erwartet`);
     if (f.type === 'one' && !f.opts.includes(v)) errors.push(`${id}: unbekannte Antwort „${v}“`);
     if (f.type === 'many' && (!Array.isArray(v) || !v.length || v.some(x => !f.opts.includes(x)))) errors.push(`${id}: Auswahl ungültig`);
-    if (f.type === 'textOrNo' && (typeof v !== 'string' || v.length > 500)) errors.push(`${id}: Text erwartet („Nein“ oder Beschreibung)`);
+    if (f.type === 'textOrNo' && (typeof v !== 'string' || v.length > 500 || (v !== 'Nein' && v.trim().length < 4))) errors.push(`${id}: „Nein“ oder mindestens 4 Zeichen`);
   }
   for (const k of Object.keys(a)) if (!FIELDS[k]) errors.push(`${k}: unbekanntes Feld`);
   return errors;

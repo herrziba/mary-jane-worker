@@ -2931,24 +2931,34 @@ const HINWEISE=[
 '*Ich willige ein, dass meine personenbezogenen Daten, insbesondere Name, Anschrift, Geburtsdatum, Behandlungsdaten sowie Behandlungsverläufe, zum Zweck der Behandlung und Abrechnung an kooperierende Ärzte weitergegeben werden dürfen. Ebenso gestatte ich, dass eventuell angeforderte Gesundheitsdaten, die ich im Rahmen einer angeforderten Behandlung mit einem Arzt und/oder einer Apotheke teile, von nicht-medizinischem Hilfspersonal eingesehen werden können, um etwaige Anfragen zu beantworten. Meine Einwilligung kann ich jederzeit mit Wirkung für die Zukunft widerrufen, indem ich den Kundensupport unter support@mary.now kontaktiere.'];
 
 /* Fragebogen: M = Mehrfach, S = Einzel, T = Freitext/Nein. stop = Antwort-Index, der abbricht */
+const STOP_MSG='Eine Fernbehandlung ist vermutlich nicht möglich. Bitte suche einen Arzt in deiner Nähe auf. Hier kannst du einen geeigneten Arzt finden.';
+const ARZT_URL='https://www.cannabis-aerzte.de/karte/?type=arzt&sort=alphabetisch';
+/* Fragebogen 1:1 wie auf mary.now (fragebogen.html / fragebogen2.html, Stand 29.12.2026):
+   nur f25 hat Mehrfachauswahl; f10/f17 = Text (mind. 4 Zeichen) oder „Nein“;
+   stop = Antwort, bei der mary.now den Hinweis zeigt und nicht weiterlässt */
 const QS=[
- {sec:'Medizinischer Fragebogen',t:'M',q:'Welche Symptome zeigen sich bei dir?',o:['Schlafstörung','Chronische Schmerzen','AD(H)S','Migräne']},
- {t:'T',q:'Bitte erläutere deine Beschwerden. Liegt bereits eine Diagnose vor oder bestehen weitere Symptome?',ph:'z.B. Befunde, ICD-Code'},
- {t:'S',q:'Auf einer Skala von 1 bis 10: Wie stark belasten dich deine Symptome?',o:['größer als 5','kleiner als 5']},
- {t:'S',q:'Seit wann leidest du an der Haupterkrankung?',o:['über 12 Monate','6-12 Monate','weniger als 6 Monate']},
- {t:'S',q:'Hast du bereits einen Arzt zur Behandlung deiner Symptomatik aufgesucht?',o:['Ja','Nein']},
- {t:'M',q:'Wo wurdest du wegen deiner Beschwerden behandelt?',o:['Hausarzt','Facharzt','Krankenhaus','Psychologe','Heilpraktiker','Eigentherapie']},
- {t:'S',q:'Hast du Medikamente aufgrund deiner Symptome eingenommen?',o:['Ja','Nein']},
- {t:'T',q:'Falls ja, gib bitte Name, Dosierung und Einnahme an.',ph:'z.B. Paracetamol 500mg, 2-mal täglich'},
- {t:'M',q:'Wurden bereits andere, nicht-medikamentöse Therapieversuche durchgeführt?',o:['Nein, keine weiteren','Massagen','Physiotherapie','Kur','Meditation','Sonstige']},
- {sec:'Ausschlusskriterien',t:'S',q:'Bist du unter 21 Jahre alt?',o:['Nein','Ja'],stop:1,msg:'Unter 21 Jahren ist keine Anfrage möglich.'},
- {sec:'Ausschlusskriterien',t:'S',q:'Bist du schwanger oder stillst du?',o:['Nein','Ja'],stop:1,msg:'Schwanger oder stillend ist keine Anfrage möglich.'},
- {sec:'Ausschlusskriterien',t:'S',q:'Hast du innerhalb der letzten 30 Tage 100 g Cannabis in Form getrockneter Blüten oder 1.000 mg Cannabisextrakt (THC-Gehalt) bezogen?',o:['Nein','Ja'],stop:1,msg:'Mehr als 100 g in 30 Tagen: Die ärztliche Prüfung stellt kein Rezept aus.'},
- {sec:'Ausschlusskriterien',t:'S',q:'Hast du eine der folgenden Vorerkrankungen oder Beschwerden?',o:['Nein','Ja'],stop:1,msg:'Bei diesen Vorerkrankungen ist keine Anfrage möglich.',
-  list:['Schizophrenie, Wahnvorstellungen, Halluzinationen oder sonstige Zeichen von Psychose','Herzinsuffizienz, Koronare Herzkrankheit, Herzrhythmusstörungen oder vorheriger Herzinfarkt, Schlaganfall oder Thrombose/Embolie','Suchterkrankungen (z. B. Alkoholismus oder sonstige Drogenabhängigkeit)','Schwere Leber- oder Nierenerkrankung','Allergie gegen THC/CBD-haltige Produkte']},
- {sec:'Weitere Fragen',t:'S',q:'Hast du bereits Erfahrungen mit der Einnahme von Cannabis (Blütenform, Extrakt o. Ä.) gemacht?',o:['Nein','Ja']},
- {sec:'Weitere Fragen',t:'S',q:'Gab es bei dir ungewollte Nebenwirkungen?',o:['Nein','Ja']},
- {sec:'Weitere Fragen',t:'M',q:'Welche Behandlungsergebnisse erwartest du von einer Therapie mit medizinischem Cannabis?',o:['Steigerung der Lebensqualität','Linderung von Symptomen','Verbesserung der Funktionalität','Verbesserung der Alltagsbewältigung','Verbesserung der Arbeitsfähigkeit','Erhalt und Teilhabe am sozialen Leben','Verringerung der Nebenwirkungen anderer Medikamente','Reduktion der Basismedikation']}];
+ {f:'f9',sec:'Medizinischer Fragebogen',t:'S',q:'Welche Symptome zeigen sich bei dir?',o:['Schlafstörung','Chronische Schmerzen','AD(H)S','Migräne']},
+ {f:'f10',t:'T',q:'Bitte erläutere deine Beschwerden. Liegt bereits eine Diagnose vor oder bestehen weitere Symptome?',ph:'z.B. Befunde, ICD-Code'},
+ {f:'f11',t:'S',q:'Auf einer Skala von 1 bis 10: Wie stark belasten dich deine Symptome?',o:['größer als 5','kleiner als 5'],stop:1},
+ {f:'f12',t:'S',q:'Seit wann leidest du an der Haupterkrankung?',o:['über 12 Monate','6-12 Monate','weniger als 6 Monate'],stop:2},
+ {f:'f14',t:'S',q:'Hast du bereits einen Arzt zur Behandlung deiner Symptomatik aufgesucht?',o:['Ja','Nein'],stop:1},
+ {f:'f15',t:'S',q:'Wo wurdest du wegen deiner Beschwerden behandelt?',o:['Hausarzt','Facharzt','Krankenhaus','Psychologe','Heilpraktiker','Eigentherapie']},
+ {f:'f16',t:'S',q:'Hast du Medikamente aufgrund deiner Symptome eingenommen?',o:['Ja','Nein']},
+ {f:'f17',t:'T',q:'Falls ja, gib bitte Name, Dosierung und Einnahme an.',ph:'z.B. Paracetamol 500mg, 2-mal täglich'},
+ {f:'f18',t:'S',q:'Wurden bereits andere, nicht-medikamentöse Therapieversuche durchgeführt?',o:['Nein, keine weiteren','Massagen','Physiotherapie','Kur','Meditation','Sonstige']},
+ {f:'f19',sec:'Ausschlusskriterien',t:'S',q:'Bist du unter 21 Jahre alt?',o:['Nein','Ja'],stop:1},
+ {f:'f20',sec:'Ausschlusskriterien',t:'S',q:'Bist du schwanger oder stillst du?',o:['Nein','Ja'],stop:1},
+ {f:'f21',sec:'Ausschlusskriterien',t:'S',q:'Hast du innerhalb der letzten 30 Tage 100 g Cannabis in Form getrockneter Blüten oder 1.000 mg Cannabisextrakt (THC-Gehalt) bezogen?',o:['Nein','Ja'],stop:1},
+ {f:'f22',sec:'Ausschlusskriterien',t:'S',q:'Hast du eine der folgenden Vorerkrankungen oder Beschwerden?',o:['Nein','Ja'],stop:1,
+  list:['Schizophrenie, Wahnvorstellungen, Halluzinationen oder sonstige Zeichen von Psychose,','Herzinsuffizienz, Koronare Herzkrankheit, Herzrhythmusstörungen oder vorheriger Herzinfarkt, Schlaganfall oder Thrombose/Embolie','Suchterkrankungen (z. B. Alkoholismus oder sonstige Drogenabhängigkeit)','Schwere Leber- oder Nierenerkrankung','Allergie gegen THC/CBD-haltige Produkte']},
+ {f:'f23',sec:'Ausschlusskriterien',t:'S',q:'Hast du bereits Erfahrungen mit der Einnahme von Cannabis (Blütenform, Extrakt o. Ä.) gemacht?',o:['Nein','Ja'],stop:0},
+ {f:'f24',sec:'Ausschlusskriterien',t:'S',q:'Gab es bei dir ungewollte Nebenwirkungen?',o:['Nein','Ja'],stop:1},
+ {f:'f25',sec:'Ausschlusskriterien',t:'M',q:'Welche Behandlungsergebnisse erwartest du von einer Therapie mit medizinischem Cannabis?',o:['Steigerung der Lebensqualität','Linderung von Symptomen','Verbesserung der Funktionalität','Verbesserung der Alltagsbewältigung','Verbesserung der Arbeitsfähigkeit','Erhalt und Teilhabe am sozialen Leben','Verringerung der Nebenwirkungen anderer Medikamente','Reduktion der Basismedikation']}];
+/* Prüft gespeicherte Antworten gegen die Regeln oben (für „Fragebogen übernehmen“) */
+function fbValid(ans){if(!ans)return false;return QS.every((Q,i)=>{const a=ans[i];
+  if(Q.t==='S')return typeof a==='number'&&a>=0&&a<Q.o.length&&Q.stop!==a;
+  if(Q.t==='M')return Array.isArray(a)&&a.length>0;
+  return typeof a==='string'&&(a==='Nein'||a.trim().length>=4);});}
 /* Kontrollfragen (Platzhalter) – ok = erwartete Antwort */
 const CHECKQ=[{q:'Zustand unverändert?',ok:true},{q:'Neue Nebenwirkungen?',ok:false},{q:'Neue Medikamente?',ok:false},{q:'Über 100 g in den letzten 30 Tagen?',ok:false}];
 
@@ -3021,7 +3031,7 @@ const EN={
 'drücken = weiter':'press = next','drücken = OK':'press = OK','drücken = zurück':'press = back','lang drücken = zurück':'long press = back',
 'Deine Anfrage wurde zur ärztlichen Prüfung übermittelt.':'Your request has been sent for medical review.','Alle Infos kommen per E-Mail an':'All details will be sent by e-mail to','ärztliche Prüfung':'medical review',
 'IN PRÜFUNG':'IN REVIEW','GEPRÜFT':'REVIEWED','ABGEHOLT':'PICKED UP','NICHT ABGEHOLT':'NOT PICKED UP',
-'In Prüfung':'In review','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
+'In Prüfung':'In review','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
 'Meine Bestellungen sind erst nach dem Koppeln sichtbar.':'My orders are only visible after pairing.','THC · Bestand':'THC · stock',
 'Gekoppelt mit':'Paired with','Entkoppeln':'Unpair','Gerät wirklich entkoppeln? Gespeicherte Daten werden gelöscht.':'Really unpair the device? Saved data will be deleted.','Entkoppelt':'Unpaired',
 'Kopplung simulieren':'Simulate pairing','QR auf mary.now scannen und Code bestätigen.':'Scan the QR on mary.now and confirm the code.','Daten sind auf dem Gerät gespeichert.':'Data is stored on the device.',
@@ -3181,7 +3191,7 @@ function aesStart(t,p){
     if(k>=1&&(e<3.2||Math.floor(t/550)%2))txt(s0,W/2,yy+4,{f:'s',a:'center'});}}
 
 function startScreen(){return{long(){},
-  press(){SND.ok();led('chase',600,[232,106,28]);push(mainMenu());},
+  press(){SND.ok();led('chase',600,[232,106,28]);pinGate(()=>push(mainMenu()));},
   draw(t){const p=P(),hz=p?236:118;
     if(st.skin==='aes'){aesStart(t,p);return;}
     const fl=Math.sin(t/900)*4,cyM=Math.round(H/2);
@@ -3341,6 +3351,7 @@ function alertScreen(m){return{press(){SND.ok();pop();},long(){SND.back();pop();
 function settingsMenu(){return listScreen({title:'EINSTELLUNGEN',rh:22,items:[
   {label:'Meine Apotheke',iw:26,icon:ico3('pharma',8),right:()=>st.notif?'Meld. an':'',on:()=>push(myApoScreen())},
   {label:'Koppeln',iw:26,icon:ico3('link',8),right:()=>st.paired?'✓':'',on:()=>push(pairScreen())},
+  {label:'PIN-Sperre',iw:26,icon:ico3('lock',8),right:()=>st.pin?'AN':'AUS',on:()=>push(pinSettings())},
   {label:'WLAN',iw:26,icon:ico3('wifi',8),right:()=>online()?'AN':'AUS',on:()=>push(wifiScreen())},
   {label:'Helligkeit',iw:26,icon:ico3('light',8),on:()=>push(brightScreen())},
 ].concat(PAD||DEV==='jornada'?[]:[{label:'Anzeige',iw:26,icon:ico3('display',8),right:()=>st.orient==='port'?'Hoch':'Quer',on:()=>push(displayScreen())}]).concat([
@@ -3413,6 +3424,26 @@ function connectTo(ssid,pw){push(sendingScreen({title:'WLAN',text:'Verbinde mit 
 
 /* ---------- Extras ---------- */
 
+/* ================= PIN-SPERRE =================
+   4-stellige PIN. Ist sie gesetzt, fragt das Gerät beim Start und nach 5 Minuten ohne Bedienung danach.
+   3 Fehlversuche → 30 Sekunden Wartezeit. Gespeichert wird nur ein Prüfwert, nicht die PIN selbst. */
+let UNLOCKED=false;const PIN_IDLE=5*60*1000;
+function pinHash(p){let h=2166136261;for(const c of 'mj-pin:'+p){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return h.toString(16);}
+function pinEdit(title,label,onDone){return textEdit({title,label,digits:true,max:4,min:4,auto:true,mask:true,onDone});}
+function pinLock(next){const s=pinEdit('GESPERRT','PIN eingeben',(v,ed)=>{
+    if(Date.now()<(st.pinWait||0)){fail();toast('Zu viele Versuche – bitte '+Math.ceil((st.pinWait-Date.now())/1000)+' s warten',2000);ed.val='';return;}
+    if(pinHash(v)===st.pin){UNLOCKED=true;st.pinFail=0;save();SND.success();next();return;}
+    st.pinFail=(st.pinFail||0)+1;if(st.pinFail>=3){st.pinWait=Date.now()+30000;st.pinFail=0;}save();fail();toast('Falsche PIN',1500);ed.val='';});
+  s.long=function(){if(this.val.length)this.done();};s._lock=true;return s;}
+function pinGate(next){if(st.pin&&!UNLOCKED){push(pinLock(()=>{pop();next();}));return;}next();}
+function pinSettings(){const setNew=()=>push(pinEdit('PIN FESTLEGEN','Neue PIN (4 Ziffern)',v1=>replace(pinEdit('PIN FESTLEGEN','PIN wiederholen',v2=>{
+      if(v1!==v2){fail();toast('PINs stimmen nicht überein',2000);pop();return;}st.pin=pinHash(v1);UNLOCKED=true;save();SND.success();pop();toast('PIN gespeichert',1800);}))));
+  const verify=fn=>push(pinEdit('PIN-SPERRE','Aktuelle PIN',(v,ed)=>{if(pinHash(v)!==st.pin){fail();toast('Falsche PIN',1500);ed.val='';return;}pop();fn();}));
+  return listScreen({title:'PIN-SPERRE',top:()=>{let y=17;wrap('Mit PIN ist das Gerät beim Start und nach 5 Minuten ohne Bedienung gesperrt.',W-12,'s').forEach(l=>{txt(l,6,y,{f:'s'});y+=10;});return y+4;},
+    items:()=>st.pin?[{label:'PIN ändern',on:()=>verify(setNew)},{label:'PIN entfernen',on:()=>verify(()=>{st.pin=null;save();toast('PIN entfernt',1800);})}]
+      :[{label:'PIN festlegen',on:setNew}]});}
+BG.push(()=>{if(!st.pin||!UNLOCKED||typeof LASTIN==='undefined')return;if(NOW-LASTIN>PIN_IDLE&&!(cur()&&cur()._lock)){UNLOCKED=false;home();push(pinLock(()=>{pop();push(mainMenu());}));}});
+
 /* ================= REZEPT (Behandlungsanfrage) ================= */
 let RZ=null;
 function pairNeeded(){return listScreen({title:'REZEPT',top:()=>{const p=P();draw3D('lock',W/2,p?70:42,p?30:22,NOW/1200,-0.3);
@@ -3432,11 +3463,11 @@ function prods(ai){return REAL[ai]||STRAINS;}
 function PR(){return prods(RZ.apo);}
 function thumb(p,x,y,s){if(!p.im||!p.im.complete)return;cg.save();if(!PAD&&p.pxi&&p.pxi.complete){cg.imageSmoothingEnabled=false;cg.drawImage(p.pxi,Math.round(x),Math.round(y),s,s);cg.imageSmoothingEnabled=true;cg.strokeStyle='rgba(226,236,232,.7)';cg.lineWidth=1;cg.strokeRect(Math.round(x)+0.5,Math.round(y)+0.5,s-1,s-1);cg.restore();return;}if(PAD){const rr_=Math.max(4,s*0.16);cg.shadowColor='rgba(0,0,0,.45)';cg.shadowBlur=s*0.18;cg.shadowOffsetY=s*0.05;cg.beginPath();cg.roundRect(x,y,s,s,rr_);cg.fillStyle='#000';cg.fill();cg.shadowColor='transparent';cg.clip();cg.drawImage(p.im,x,y,s,s);cg.restore();cg.save();cg.beginPath();cg.roundRect(x+0.5,y+0.5,s-1,s-1,rr_);cg.strokeStyle='rgba(255,255,255,.55)';cg.lineWidth=1;cg.stroke();const q=cg.createLinearGradient(x,y,x,y+s);q.addColorStop(0,'rgba(255,255,255,.22)');q.addColorStop(.45,'rgba(255,255,255,0)');cg.fillStyle=q;cg.fill();cg.restore();return;}cg.drawImage(p.im,x,y,s,s);cg.strokeStyle='rgba(226,236,232,.55)';cg.lineWidth=1;cg.strokeRect(x+0.5,y+0.5,s-1,s-1);cg.restore();}
 function cartE(){return RZ.cart.reduce((a,c)=>a+c.g*PR()[c.s].p,0);}
-function stopScreen(title,step,msg,onChange){const s=listScreen({title,step,top:()=>{const bl=Math.floor(NOW/300)%2;
+function stopScreen(title,step,msg,onChange,arzt){const s=listScreen({title,step,top:()=>{const bl=Math.floor(NOW/300)%2;
     if(P()){if(SK().line){abox(W/2-40,22,80,30);txt('STOPP',W/2,26,{f:'l',a:'center'});}else{box(W/2-40,22,80,30,!bl);frame(W/2-40,22,80,30);txt('STOPP',W/2,26,{f:'l',a:'center',white:bl});}return ctext(msg,62,'m')+6;}
     if(SK().line){abox(6,18,74,26);txt('STOPP',43,21,{f:'l',a:'center'});}else{box(6,18,74,26,!bl);frame(6,18,74,26);txt('STOPP',43,21,{f:'l',a:'center',white:bl});}
     let y=18;wrap(msg,W-96,'m').forEach(l=>{txt(l,88,y);y+=14;});return Math.max(52,y+4);},
-  items:[{label:'Antwort ändern',on:()=>{pop();onChange&&onChange();}},{label:'Anfrage abbrechen',on:()=>{home();push(mainMenu());}}]});
+  items:[{label:'Antwort ändern',on:()=>{pop();onChange&&onChange();}}].concat(arzt?[{label:'Arzt finden (QR-Code)',on:()=>push(qrScreen('ARZT FINDEN',ARZT_URL,'cannabis-aerzte.de/karte'))}]:[]).concat([{label:'Anfrage abbrechen',on:()=>{home();push(mainMenu());}}])});
   s.enter=()=>fail();return s;}
 
 function rzScreen(k){switch(k){
@@ -3473,7 +3504,7 @@ case 'bestaetigen':return listScreen({title:'BESTÄTIGEN',step:sl('bestaetigen')
 }}
 
 /* Fragebogen */
-function qNext(i){let n=i+1;if(n===7&&RZ.ans[6]!==0)n=8;return n;}
+function qNext(i){return i+1;}
 function qScreen(i){const Q=QS[i];const sec=Q.sec||'Medizinischer Fragebogen';
   const advance=()=>{const n=qNext(i);if(n>=QS.length){push(infoScreen({title:'FRAGEBOGEN',y:P()?110:72,icon:t=>draw3D('check',W/2,P()?60:38,P()?28:20,t/900,-0.3),lines:[st.fb?'Fragebogen aktualisiert und gespeichert.':'Fragebogen gespeichert.','Beim nächsten Mal reicht ein Klick.'],btn:'WEITER',on:()=>{SND.ok();st.fb={ans:JSON.parse(JSON.stringify(RZ.ans)),d:fbDate()};save();RZ.fb=RZ.fb||'neu';rzNext('fragebogen');}}));}else push(qScreen(n));};
   const top=()=>{txt(clip(sec.toUpperCase(),W-50,'s'),6,17,{f:'s'});txt((P()?'':'Frage ')+(i+1)+'/16',W-8,17,{f:'s',a:'right'});let y=27;
@@ -3482,11 +3513,11 @@ function qScreen(i){const Q=QS[i];const sec=Q.sec||'Medizinischer Fragebogen';
     return y+3;};
   let items;
   if(Q.t==='S')items=()=>Q.o.map((o,k)=>({label:o,kind:'radio',val:RZ.ans[i]===k,on:()=>{RZ.ans[i]=k;
-    if(Q.stop===k){push(stopScreen('FRAGEBOGEN',sl('fragebogen'),Q.msg));return;}setTimeout(()=>{if(top_()&&top_()._qi===i)advance();},160);}}));
+    if(Q.stop===k){push(stopScreen('FRAGEBOGEN',sl('fragebogen'),STOP_MSG,null,true));return;}setTimeout(()=>{if(top_()&&top_()._qi===i)advance();},160);}}));
   if(Q.t==='M'){if(!Array.isArray(RZ.ans[i]))RZ.ans[i]=[];items=()=>Q.o.map((o,k)=>({label:o,kind:'check',val:RZ.ans[i].includes(k),on:()=>{const a=RZ.ans[i];const p=a.indexOf(k);if(p>=0)a.splice(p,1);else a.push(k);}}))
     .concat([{label:'Weiter ►',disabled:!RZ.ans[i].length,why:'Bitte mindestens eine Antwort wählen',on:advance}]);}
   if(Q.t==='T')items=()=>[{label:'Text eingeben',right:()=>typeof RZ.ans[i]==='string'&&RZ.ans[i]!=='Nein'?clip(RZ.ans[i],120,'m'):'',
-      on:()=>push(textEdit({title:'FRAGEBOGEN',step:sl('fragebogen'),label:Q.q.length>60?Q.q.slice(0,58)+'...':Q.q,hint:Q.ph,max:200,min:1,value:RZ.ans[i]&&RZ.ans[i]!=='Nein'?RZ.ans[i]:'',
+      on:()=>push(textEdit({title:'FRAGEBOGEN',step:sl('fragebogen'),label:Q.q.length>60?Q.q.slice(0,58)+'...':Q.q,hint:Q.ph,max:200,min:4,value:RZ.ans[i]&&RZ.ans[i]!=='Nein'?RZ.ans[i]:'',
         onDone:v=>{RZ.ans[i]=v;pop();advance();}}))},
     {label:'Nein',kind:'radio',val:RZ.ans[i]==='Nein',on:()=>{RZ.ans[i]='Nein';setTimeout(()=>{if(top_()&&top_()._qi===i)advance();},160);}}];
   const s=listScreen({title:'FRAGEBOGEN',step:sl('fragebogen'),top,items,sel:Q.t==='S'&&RZ.ans[i]!=null?RZ.ans[i]:0});s._qi=i;return s;}
@@ -3497,6 +3528,9 @@ function fbDate(){const d=new Date();return String(d.getDate()).padStart(2,'0')+
 function fbScreen(){
   if(!st.fb||!st.fb.ans)return listScreen({title:'FRAGEBOGEN',step:sl('fragebogen'),top:()=>{const p=P();draw3D('check',W/2,p?60:34,p?26:18,NOW/1200,-0.3);
       let y=ctext('Einmalig: Fragebogen ausfüllen.',p?100:62,'m');return ctext('Danach wird er gespeichert.',y,'s')+4;},
+    items:[{label:'Fragebogen ausfüllen ►',on:()=>{RZ.ans={};RZ.fb='neu';push(qScreen(0));}},{label:'Zurück',on:()=>pop()}]});
+  if(!fbValid(st.fb.ans))return listScreen({title:'FRAGEBOGEN',step:sl('fragebogen'),top:()=>{const p=P();draw3D('check',W/2,p?60:34,p?26:18,NOW/1200,-0.3);
+      let y=ctext('Der Fragebogen wurde aktualisiert.',p?100:62,'m');return ctext('Bitte einmal neu ausfüllen.',y,'s')+4;},
     items:[{label:'Fragebogen ausfüllen ►',on:()=>{RZ.ans={};RZ.fb='neu';push(qScreen(0));}},{label:'Zurück',on:()=>pop()}]});
   return listScreen({title:'FRAGEBOGEN',step:sl('fragebogen'),top:()=>{const p=P();draw3D('check',W/2,p?60:34,p?26:18,NOW/1200,-0.3);
       let y=ctext('Gespeicherter Fragebogen',p?100:62,'m');return ctext('vom '+st.fb.d,y,'s')+4;},
@@ -4082,11 +4116,10 @@ mengeScreen=function(si){const S=PR()[si],st_=stepOf(S),m=_menge(si);m.g=st_;m.s
   const d0=m.draw.bind(m);m.draw=function(t){d0(t);};return m;};
 
 /* ---------- Fragebogen → Felder der mary.now-Website ---------- */
-const FMAP=['f9','f10','f11','f12','f14','f15','f16','f17','f18','f19','f20','f21','f22','f23','f24','f25'];
-function liveAnswers(){const A={f3:true,f8:!!RZ.nl};QS.forEach((Q,i)=>{const a=RZ.ans[i],f=FMAP[i];
-  if(Q.t==='S')A[f]=a!=null?Q.o[a]:null;
-  else if(Q.t==='M'){const arr=Array.isArray(a)?a:[];A[f]=f==='f25'?arr.map(k=>Q.o[k]):(arr.length?Q.o[arr[0]]:null);}
-  else A[f]=typeof a==='string'&&a?a:'Nein';});return A;}
+function liveAnswers(){const A={f3:true,f8:!!RZ.nl};QS.forEach((Q,i)=>{const a=RZ.ans[i];
+  if(Q.t==='S')A[Q.f]=Q.o[Array.isArray(a)?a[0]:a]??null;
+  else if(Q.t==='M')A[Q.f]=(Array.isArray(a)?a:[]).map(k=>Q.o[k]);
+  else A[Q.f]=typeof a==='string'&&a?a:'Nein';});return A;}
 
 /* ---------- Senden über den Worker ---------- */
 doSend=function(extraPatient){if(!online()){fail();toast('Keine Verbindung',2000);return;}
