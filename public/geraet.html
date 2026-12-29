@@ -2561,7 +2561,15 @@ const BGFX={  liquid(o,w,h,t){o.fillStyle='#0b0420';o.fillRect(0,0,w,h);const B=
   aes(o,w,h,t){o.fillStyle='#000';o.fillRect(0,0,w,h);o.fillStyle='rgba(220,255,240,.06)';const s=10*RS;for(let y=s/2;y<h;y+=s)for(let x=s/2;x<w;x+=s)o.fillRect(x,y,1,1);
     const sy=((t/22)%(h+80))-40;const q=o.createLinearGradient(0,sy-30,0,sy+30);q.addColorStop(0,'rgba(200,255,230,0)');q.addColorStop(.5,'rgba(200,255,230,.035)');q.addColorStop(1,'rgba(200,255,230,0)');o.fillStyle=q;o.fillRect(0,sy-30,w,60);}};
 const GLOW={};
-function present(){const PW=W*RS,PH=H*RS,id=g.getImageData(0,0,PW,PH),d=id.data,S=SK();const rot=st.orient==='port'&&LAND;
+/* Farben der Anzeige (nur Hacker-Skin): Standard, Flipper-Orange, Cyberpunk-Neongrün, Powerade-Blau, Subsero-Gelb, Ultraviolett, Flacker-Modus */
+const PALS={std:{n:'Schwarz (Standard)',ink:[226,236,232],glow:'rgba(190,255,225,.5)'},flipper:{n:'Flipper-Orange',ink:[255,122,24],glow:'rgba(255,110,0,.6)'},
+  cyber:{n:'Cyberpunk-Neongrün',ink:[57,255,20],glow:'rgba(57,255,20,.55)'},powerade:{n:'Powerade-Blau',ink:[30,170,255],glow:'rgba(30,150,255,.6)'},
+  subsero:{n:'Subsero-Gelb',ink:[244,238,20],glow:'rgba(244,230,20,.55)'},uv:{n:'Ultraviolett',ink:[176,96,255],glow:'rgba(150,70,255,.6)'},flash:{n:'Flacker-Modus',ink:[255,255,255],glow:'rgba(255,255,255,.5)'}};
+function palApply(){if(PAD)return;const P0=PALS[st.pal]||PALS.std,S=SKINS.aes;let ink=P0.ink,glow=P0.glow;
+  if(st.pal==='flash'){const k=Math.floor(NOW/140),h=(k*137)%360,c=hsl2rgb(h,1,0.6);ink=c;glow=`rgba(${c[0]},${c[1]},${c[2]},.6)`;}
+  S.ink=ink;S.acc=ink;S.glow=glow;}
+function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
+function present(){palApply();const PW=W*RS,PH=H*RS,id=g.getImageData(0,0,PW,PH),d=id.data,S=SK();const rot=st.orient==='port'&&LAND;
   if(S.mono){const PAPER=S.paper,INK=S.ink;
     for(let y=0;y<PH;y++){const by=(y&3)<<2;for(let x=0;x<PW;x++){const i=(y*PW+x)<<2,r=d[i],gg=d[i+1];
       let ink;if(gg<r-40||(r<250&&gg<8&&d[i+2]<8&&r>8))ink=r<BAYER[by|(x&3)];else ink=r<128;
@@ -2885,7 +2893,7 @@ function dateEdit(o){const p=(o.value||'01.01.1990').split('.').map(Number);
       let hy=ctext(['Tag','Monat','Jahr'][this.f]+' wählen · drücken = weiter',104,'s');ctext('lang drücken = zurück',hy+2,'s');}}}
 
 /* Ja/Nein-Abfrage */
-function yesNo(o){return listScreen({title:o.title,step:o.step,top:()=>{let y=18;wrap(o.q,W-12,'m').forEach(l=>{txt(l,6,y);y+=14;});return y+4;},
+function yesNo(o){return listScreen({title:o.title,step:o.step,top:()=>{let y=o.y0||18;wrap(o.q,W-12,'m').forEach(l=>{txt(l,6,y);y+=14;});return y+4;},
   items:[{label:o.yes||'Ja',on:()=>o.on(true)},{label:o.no||'Nein',on:()=>o.on(false)}],sel:o.sel||0});}
 
 /* Senden-Animation */
@@ -3034,7 +3042,7 @@ const EN={
 'drücken = weiter':'press = next','drücken = OK':'press = OK','drücken = zurück':'press = back','lang drücken = zurück':'long press = back',
 'Deine Anfrage wurde zur ärztlichen Prüfung übermittelt.':'Your request has been sent for medical review.','Alle Infos kommen per E-Mail an':'All details will be sent by e-mail to','ärztliche Prüfung':'medical review',
 'IN PRÜFUNG':'IN REVIEW','GEPRÜFT':'REVIEWED','ABGEHOLT':'PICKED UP','NICHT ABGEHOLT':'NOT PICKED UP',
-'In Prüfung':'In review','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
+'In Prüfung':'In review','Farben':'Colours','Schwarz (Standard)':'Black (default)','Flipper-Orange':'Pinball orange','Cyberpunk-Neongrün':'Cyberpunk neon green','Powerade-Blau':'Powerade blue','Subsero-Gelb':'Subsero yellow','Ultraviolett':'Ultraviolet','Flacker-Modus':'Flicker mode','Flacker-Modus an':'Flicker mode on','Visualizer':'Visualizer','Musik an':'Music on','Musik aus':'Music off','Lautstärke ist aus':'Volume is off','Lautstärke ist aus – unter Einstellungen einschalten':'Volume is off – turn it on in settings','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
 'Meine Bestellungen sind erst nach dem Koppeln sichtbar.':'My orders are only visible after pairing.','THC · Bestand':'THC · stock',
 'Gekoppelt mit':'Paired with','Entkoppeln':'Unpair','Gerät wirklich entkoppeln? Gespeicherte Daten werden gelöscht.':'Really unpair the device? Saved data will be deleted.','Entkoppelt':'Unpaired',
 'Kopplung simulieren':'Simulate pairing','QR auf mary.now scannen und Code bestätigen.':'Scan the QR on mary.now and confirm the code.','Daten sind auf dem Gerät gespeichert.':'Data is stored on the device.',
@@ -3370,7 +3378,8 @@ function settingsMenu(){return listScreen({title:'EINSTELLUNGEN',rh:22,items:[
   {label:'Helligkeit',iw:26,icon:ico3('light',8),on:()=>push(brightScreen())},
 ].concat(PAD||DEV==='jornada'?[]:[{label:'Anzeige',iw:26,icon:ico3('display',8),right:()=>st.orient==='port'?'Hoch':'Quer',on:()=>push(displayScreen())}]).concat([
   {label:'Sprache',iw:26,icon:ico3('display',8),right:()=>st.lang==='en'?'English':'Deutsch',on:()=>push(listScreen({title:'SPRACHE',items:()=>[{label:'Deutsch',kind:'radio',val:st.lang!=='en',on:()=>{st.lang='de';save();applyLangDom();}},{label:'English',kind:'radio',val:st.lang==='en',on:()=>{st.lang='en';save();applyLangDom();}}]}))},
-  {label:'Lautstärke',iw:26,icon:ico3('sound',8),right:()=>st.vol?st.vol+'/5':'aus',on:()=>push(volScreen())}])});}
+  {label:'Lautstärke',iw:26,icon:ico3('sound',8),right:()=>st.vol?st.vol+'/5':'aus',on:()=>push(volScreen())},
+  {label:'Visualizer',iw:26,icon:ico3('sound',8),right:'♪',on:()=>push(visualizerScreen())}])});}
 function myApoScreen(){return listScreen({title:'MEINE APOTHEKE',top:()=>{let y=17;wrap('Wähle deine Stammapotheke. Mit eingeschalteten Meldungen zeigt das Gerät an, wenn dort neue Ware eintrifft oder vergriffene Sorten wieder aufgefüllt werden.',W-12,'s').forEach(l=>{txt(l,6,y,{f:'s',tone:0.5});y+=10;});return y+3;},items:()=>[
   {label:'Meldungen',kind:'check',val:st.notif,right:()=>st.notif?'AN':'AUS',on:()=>{st.notif=!st.notif;notifT=0;if(st.notif){notifStep=0;toast('Test: alle 10 s eine Meldung',2000);}save();}}]
   .concat(APOS.map((a,i)=>({hidden:!!a.off,label:a.n,kind:'radio',val:st.homeApo===i,right:a.plz,on:()=>{st.homeApo=i;save();toast('Stammapotheke gesetzt');}})))});}
@@ -3389,7 +3398,11 @@ function brightScreen(){return listScreen({title:'HELLIGKEIT',items:[
 function volScreen(){return sliderScreen('LAUTSTÄRKE',()=>st.vol,v=>{st.vol=v;beep(880,0.06);},0,5,v=>v?'Lautstärke '+v+'/5':'Ton aus');}
 function displayScreen(){return listScreen({title:'ANZEIGE',items:()=>[
   {label:'Querformat',kind:'radio',val:st.orient!=='port',on:()=>{st.orient='land';save();applyView();}},
-  {label:'Hochformat',kind:'radio',val:st.orient==='port',on:()=>{st.orient='port';save();applyView();}}]});}
+  {label:'Hochformat',kind:'radio',val:st.orient==='port',on:()=>{st.orient='port';save();applyView();}},
+  {label:'Farben',right:()=>(PALS[st.pal]||PALS.std).n,on:()=>push(palScreen())}]});}
+function palScreen(){return listScreen({title:'FARBEN',items:()=>Object.keys(PALS).map(k=>({label:PALS[k].n,kind:'radio',val:(st.pal||'std')===k,
+  on:()=>{if(k==='flash'&&st.pal!=='flash'){push(yesNo({title:'FLACKER-MODUS',y0:24,q:'Achtung: schnell wechselnde, flackernde Farben. Das kann bei Lichtempfindlichkeit oder Epilepsie Anfälle auslösen. Wirklich einschalten?',sel:1,
+      on:y=>{pop();if(y){st.pal='flash';save();toast('Flacker-Modus an',1500);}}}));return;}st.pal=k;save();}}))});}
 function aboutScreen(){return textScreen({title:'ÜBER',f:'m',paras:['mary.now – Apotheken-Finder','mary jane ist ein nicht-kommerzielles Projekt von mary.now. Ob ein Rezept ausgestellt wird, entscheidet allein die ärztliche Prüfung.',
   'Kontakt: support@mary.now · www.mary.now','Firmware '+FW+' · Gerät: '+DEVN+(DEV==='miyoo'?' · 512 MB RAM · Akku ':DEV==='r36u'?' · 1 GB RAM · Akku ':' · freier Speicher 7,6 MB PSRAM · Akku ')+battPct()+' %']});}
 
@@ -3744,6 +3757,108 @@ function keygenBack(name,sub,t,brand){const rnd=nugSeed('stars');
   // kleiner Gegen-Scroller unten
   const sm=H<150?6:7,m2=('mary_jane.exe  ::  '+(brand?brand+'  ::  ':'')+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
   const tot2=m2.length*cw2,o2=tot2-(t*0.04)%tot2;for(let i=0;i<m2.length*3;i++){const x=i*cw2-o2;if(x<-cw2||x>W)continue;const ch=m2[i%m2.length];if(ch!==' ')PX(ch,Math.round(x),H-12+Math.round(Math.sin(i*0.8+t/200)*2),sm,0.45);}}
+
+/* ================= VISUALIZER (Keygen-Stil) =================
+   Eigene Chiptune (komplett selbst komponiert, Web Audio): Bass, Arpeggio, Lead, Drums.
+   Bild: NFO-Seite mit ASCII-Art, Copper-Bars, 3D-Sternenfeld, kreisende PS1-Blüten,
+   Sinus-Scroller und Spektrum. Rad = Szene wechseln · drücken = Musik an/aus · lang = zurück. */
+const KG={bpm:142,step:0,next:0,timer:null,on:false,noise:null,gain:null};
+const KG_NOTE=n=>440*Math.pow(2,(n-69)/12);
+/* Akkordfolge a-Moll: Am – F – C – G (je 1 Takt = 16 Schritte) */
+const KG_CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];
+const KG_BASS=[45,0,45,57,0,45,0,45, 45,0,57,0,45,0,52,0];
+/* Lead über 4 Takte (0 = Pause, -1 = halten) */
+const KG_LEAD=[
+ 76,-1,-1,74,72,-1,74,-1, 76,-1,79,-1,76,-1,74,72,
+ 77,-1,-1,76,74,-1,72,-1, 69,-1,72,-1,74,-1,-1,0,
+ 79,-1,-1,77,76,-1,74,-1, 72,-1,74,-1,76,-1,79,-1,
+ 81,-1,79,-1,77,-1,76,-1, 74,-1,72,-1,71,-1,-1,0];
+const KG_KICK=[1,0,0,0,1,0,0,0,1,0,0,1,1,0,0,0],KG_SNARE=[0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1],KG_HAT=[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
+function kgNoise(a){if(KG.noise)return KG.noise;const b=a.createBuffer(1,a.sampleRate*0.5,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return KG.noise=b;}
+function kgOsc(a,type,f,t0,dur,vol,opt){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);
+  if(opt&&opt.slide)o.frequency.exponentialRampToValueAtTime(opt.slide,t0+dur);
+  if(opt&&opt.vib){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=6;lg.gain.value=f*0.012;l.connect(lg);lg.connect(o.frequency);l.start(t0);l.stop(t0+dur+0.05);}
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.005);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g);g.connect(KG.gain);o.start(t0);o.stop(t0+dur+0.05);}
+function kgHit(a,t0,dur,vol,hp){const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=kgNoise(a);f.type='highpass';f.frequency.value=hp;
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);s.connect(f);f.connect(g);g.connect(KG.gain);s.start(t0);s.stop(t0+dur+0.02);}
+function kgSchedule(){const a=ac();if(!a||!KG.on)return;const sp=60/KG.bpm/4;
+  while(KG.next<a.currentTime+0.18){const t=KG.next,s=KG.step,i=s%16,bar=Math.floor(s/16)%4,ch=KG_CH[bar];
+    // Bass (Rechteck tief, Oktavsprünge)
+    const bn=KG_BASS[i];if(bn)kgOsc(a,'square',KG_NOTE(bn+(ch[0]-57)),t,sp*1.6,0.07);
+    // Arpeggio (32tel über den Akkord)
+    for(let k=0;k<2;k++){const n=ch[(i*2+k)%3]+12;kgOsc(a,'square',KG_NOTE(n),t+k*sp/2,sp*0.45,0.035);}
+    // Lead (mit Haltetönen und Vibrato)
+    const L=KG_LEAD[s%64];if(L>0){let len=1;while(KG_LEAD[(s+len)%64]===-1&&len<8)len++;kgOsc(a,'sawtooth',KG_NOTE(L),t,sp*len*0.95,0.045,{vib:len>1});}
+    // Drums
+    if(KG_KICK[i])kgOsc(a,'sine',150,t,0.18,0.5,{slide:40});
+    if(KG_SNARE[i])kgHit(a,t,0.14,0.22,1200);
+    if(KG_HAT[i])kgHit(a,t,i%2?0.03:0.05,i%4===2?0.1:0.05,7000);
+    KG.step++;KG.next+=sp;}}
+function kgStart(){const a=ac();if(!a)return;if(a.state==='suspended')a.resume();
+  if(!KG.gain){KG.gain=a.createGain();KG.gain.connect(MASTER);}KG.gain.gain.value=0.9*(st.vol||0)/5;
+  KG.on=true;KG.step=0;KG.next=a.currentTime+0.06;clearInterval(KG.timer);KG.timer=setInterval(kgSchedule,25);kgSchedule();}
+function kgStop(){KG.on=false;clearInterval(KG.timer);KG.timer=null;}
+
+/* ---------- NFO / ASCII-Art (eigenes Logo) ---------- */
+const KG_LOGO=[
+'  __  __    _    ____  __   __      _   _    _   _ _____ ',
+' |  \\/  |  / \\  |  _ \\ \\ \\ / /     | | / \\  | \\ | | ____|',
+' | |\\/| | / _ \\ | |_) | \\ V /   _  | |/ _ \\ |  \\| |  _|  ',
+' | |  | |/ ___ \\|  _ <   | |   | |_| / ___ \\| |\\  | |___ ',
+' |_|  |_/_/   \\_\\_| \\_\\  |_|    \\___/_/   \\_\\_| \\_|_____|'];
+/* Block-Logo (eigene 5×5-Glyphen), gezeichnet als dicke Pixel mit Schatten – typischer NFO-Look */
+const KG_GLY={M:['10001','11011','10101','10001','10001'],A:['01110','10001','11111','10001','10001'],R:['11110','10001','11110','10010','10001'],
+  Y:['10001','01010','00100','00100','00100'],J:['00111','00010','00010','10010','01100'],N:['10001','11001','10101','10011','10001'],
+  E:['11111','10000','11110','10000','11111'],X:['10001','01010','00100','01010','10001'],'.':['00000','00000','00000','00000','00100'],' ':['00000','00000','00000','00000','00000'],'_':['00000','00000','00000','00000','11111']};
+function kgLogo(txt0,cx,y,cell,t){const w=txt0.length*6*cell-cell;let x=Math.round(cx-w/2);
+  for(const [ci,ch] of [...txt0].entries()){const G=KG_GLY[ch]||KG_GLY[' '];const wob=Math.round(Math.sin(t/260+ci*0.7)*cell*0.6);
+    for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(G[r][c]==='1'){const px=x+c*cell,py=y+r*cell+wob;tone(px+1,py+1,cell,cell,0.6);box(px,py,cell-1,cell-1);}
+    x+=6*cell;}
+  return 5*cell;}
+const KG_NFO=['.:[ mary_jane.exe ]:.','','RELEASE ..... Pharmacy Finder v1.0','PLATFORM .... T-Embed CC1101 Plus','TYPE ........ Rezept · Bestand · Status','DATE ........ 29.12.2026','','  ~ einfach. digital. deutschlandweit. ~'];
+const KG_SCROLL='   MARY_JANE.EXE PRESENTS ... THE POCKET PHARMACY FINDER ... MUSIC + CODE BY THE MARY.NOW CREW ... GREETINGS TO ALL .NOW-APOTHEKEN ... DREH DAS RAD FÜR DIE NÄCHSTE SZENE ...   ';
+
+function kgStars(t,n){const out=[];for(let i=0;i<n;i++){const r=nugSeed('kg'+i),x0=(r()-0.5)*2,y0=(r()-0.5)*2,sp=0.3+r()*0.7;let z=1-((t/1000*sp*0.35+r())%1);
+  const px=W/2+x0/z*W*0.25,py=H/2+y0/z*H*0.3;if(px<0||px>W||py<14||py>H)continue;const b=z<0.3?0:z<0.6?0.45:0.75;if(b)tone(Math.round(px),Math.round(py),1,1,b);else box(Math.round(px),Math.round(py),2,2);}}
+function kgCopper(t){const cols=[[244,242,14],[46,227,111],[255,59,74],[58,160,255]];cols.forEach((c,k)=>{const y=H/2+Math.sin(t/700+k*0.9)*H*0.33;
+  for(let j=-5;j<=5;j++){const a=(1-Math.abs(j)/6)*0.55;cg.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${a})`;cg.fillRect(0,Math.round(y+j),W,1);}});}
+function kgCopperBand(t,y0,y1){const cols=[[244,242,14],[46,227,111],[255,59,74],[58,160,255]];cols.forEach((c,k)=>{const y=(y0+y1)/2+Math.sin(t/600+k*1.1)*(y1-y0)/2;
+  for(let j=-3;j<=3;j++){const a=(1-Math.abs(j)/4)*0.45;cg.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${a})`;cg.fillRect(0,Math.round(y+j),W,1);}});}
+function kgSpectrum(){if(!ANALYSER)return;const d=new Uint8Array(ANALYSER.frequencyBinCount);ANALYSER.getByteFrequencyData(d);const n=32,bw=W/n;
+  for(let i=0;i<n;i++){const v=d[Math.floor(i*d.length/n/2)]/255,h=Math.round(v*24);for(let y=0;y<h;y+=2)box(Math.round(i*bw)+1,H-1-y,Math.max(1,Math.round(bw)-2),1);}}
+function kgSine(t,y0,amp){const big=H<150?12:14;g.save();g.font=window.PXF?PXF(big):F.l;const cw=g.measureText('M').width+1;g.restore();
+  const msg=KG_SCROLL,tot=msg.length*cw,off=(t*0.07)%tot;
+  for(let i=0;i<msg.length*2;i++){const x=i*cw-off;if(x<-cw||x>W)continue;const ch=msg[i%msg.length];if(ch===' ')continue;
+    const y=y0+Math.sin(i*0.35+t/240)*amp;window.ptxt?ptxt(ch,Math.round(x),Math.round(y),{size:big,raw:1}):txt(ch,x,y,{f:'l',raw:1});}}
+function kgBuds(t,list){const n=list.length;list.forEach((p,k)=>{const a=t/1800+k/n*Math.PI*2,z=Math.sin(a),r=W*0.3,sz=Math.round((H<150?44:56)*(0.7+0.3*(z+1)/2));
+  const x=W/2+Math.cos(a)*r-sz/2,y=H*0.42+Math.sin(a*2)*8-sz/2+z*6;const cv=nugRender(p,t+k*900);if(cv){cg.save();cg.imageSmoothingEnabled=false;cg.globalAlpha=0.55+0.45*(z+1)/2;cg.drawImage(cv,Math.round(x),Math.round(y),sz,sz);cg.restore();}});}
+
+function visualizerScreen(){const S={scene:0,t0:0,last:0,
+  buds(){const ai=REAL[st.homeApo]?st.homeApo:0;return (REAL[ai]||[]).filter(p=>p.im).slice(0,5);},
+  enter(){this.t0=NOW;if(st.vol)kgStart();else toast(TR('Lautstärke ist aus – unter Einstellungen einschalten'),2600);},
+  exit(){kgStop();},resume(){if(st.vol&&!KG.on)kgStart();},
+  turn(d){this.scene=(this.scene+(d>0?1:2))%3;this.t0=NOW;SND.tick();},
+  press(){if(KG.on){kgStop();toast(TR('Musik aus'),1000);}else if(st.vol){kgStart();toast(TR('Musik an'),1000);}else toast(TR('Lautstärke ist aus'),1500);},
+  long(){kgStop();SND.back();pop();},
+  draw(t){const e=NOW-this.t0;if(e>14000){this.scene=(this.scene+1)%3;this.t0=NOW;}
+    const B=this.buds(),p=P();
+    if(this.scene===0){ /* NFO-Seite */
+      const cell=p?3:H<150?4:5,ly=p?22:18;kgCopperBand(t,ly-4,ly+5*cell+6);
+      const lh=kgLogo('MARY JANE',W/2,ly,cell,t);let y=ly+lh+10;
+      txt('+'+'-'.repeat(Math.max(4,Math.floor((W-24)/tw('-','s'))-2))+'+',W/2,y-8,{f:'s',a:'center',raw:1,tone:0.45});
+      const shown=Math.floor(e/28);let c=0;const LH=p?11:H<150?9:10;
+      KG_NFO.forEach((l,i)=>{const vis=l.slice(0,Math.max(0,shown-c));c+=l.length+2;txt(vis,10,y+i*LH,{f:'s',raw:1,tone:i===0?0:0.2});});
+      if(B[0]){const sz=p?56:H<150?44:58;const cv=nugRender(B[0],t);if(cv){cg.save();cg.imageSmoothingEnabled=false;cg.drawImage(cv,p?W-sz-6:W-sz-10,p?H-sz-10:y,sz,sz);cg.restore();}}
+      return;}
+    if(this.scene===1){ /* Sterne + kreisende Blüten + Scroller */
+      kgStars(t,70);kgBuds(t,B.length?B:[]);kgSine(t,H-(p?60:42),p?10:7);kgSpectrum();return;}
+    /* Szene 2: Copper + große Blüte + Scroller oben */
+    kgStars(t,40);kgCopper(t*1.3);if(B.length){const k=Math.floor(t/5000)%B.length,cv=nugRender(B[k],t),sz=Math.min(W,H)-40;
+      if(cv){cg.save();cg.imageSmoothingEnabled=false;cg.drawImage(cv,Math.round((W-sz)/2),Math.round((H-sz)/2+6),sz,sz);cg.restore();}
+      const nm=(B[k].n||'').toUpperCase();window.ptxt?ptxt(nm,W/2,H-14,{size:8,a:'center',raw:1}):txt(nm,W/2,H-14,{a:'center',raw:1});}
+    kgSine(t,22,6);}};
+  return S;}
 
 /* ================= FARBIGE ICONS (Farb-Skins) + Effekte ================= */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
