@@ -22,6 +22,7 @@ export const config = {
   // Wo der Worker seine Daten ablegt (auf Railway ein Volume einhängen, z. B. /data).
   dataDir: env.DATA_DIR || './data',
   // Wie lange die ärztliche Prüfung in der Simulation dauert (Minuten).
+  dailyLimit: Number(env.DAILY_LIMIT || 3),
   reviewMinutes: Number(env.REVIEW_MINUTES || 20),
   // BfArM-Abgleich alle N Stunden.
   bfarmEveryHours: Number(env.BFARM_EVERY_HOURS || 48),

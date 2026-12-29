@@ -9,6 +9,7 @@ const mock = await startMock();
 Object.assign(process.env, {
   MARYNOW_BASE: mock.url, DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'mj-')), DEVICE_KEYS: 'test-device-key,zweites-geraet',
   SECRET_KEY: 'test-secret-key-0123456789', SLEEKSHOP_URL: mock.url + '/srv/service/', SLEEKSHOP_LICENCE_USERNAME: 'lic', SLEEKSHOP_LICENCE_PASSWORD: 'pw',
+  DAILY_LIMIT: '50',
 });
 const { config } = await import('../src/config.js');
 const { createServer, checkSigned } = await import('../src/server.js');
@@ -133,6 +134,20 @@ await t('Registrieren am Handy mit SMS-Code → gekoppelt; fehlendes Geburtsdatu
   const r = await post('/api/requests', sample, KEY2); assert.equal(r.body.step, 'patient');
   const b = clone(sample); b.patient = { firstname: 'Neu', lastname: 'Kunde', dob: '02.02.1992' };
   const r2 = await post('/api/requests', b, KEY2); assert.equal(r2.status, 201, JSON.stringify(r2.body));
+});
+await t('Nur eine Rezeptanfrage gleichzeitig → zweite bekommt 409', async () => {
+  const [a, b] = await Promise.all([post('/api/requests', sample), post('/api/requests', sample)]);
+  const st = [a.status, b.status].sort();
+  assert.deepEqual(st, [201, 409], JSON.stringify([a.body, b.body]));
+  assert.equal((a.status === 409 ? a : b).body.step, 'busy');
+});
+await t('Tageslimit: Anzeige über /api/quota, danach 429', async () => {
+  const q = (await j('/api/quota', { headers: KEY })).body;
+  assert.ok(q.used > 0); assert.equal(q.busy, false);
+  const old = config.dailyLimit; config.dailyLimit = q.used;
+  const r = await post('/api/requests', sample); config.dailyLimit = old;
+  assert.equal(r.status, 429); assert.equal(r.body.step, 'limit'); assert.equal(r.body.quota.left, 0);
+  assert.equal((await j('/api/requests', { headers: KEY })).body.quota.used, q.used);
 });
 await t('Entkoppeln', async () => {
   const r = await j('/api/pair', { method: 'DELETE', headers: KEY2 }); assert.equal(r.body.removed, true);

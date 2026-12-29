@@ -138,6 +138,10 @@ export function createServer() {
         const body = await readJson(req);
         const checked = validateRequest(body);
         if (!checked.ok) return send(res, 422, { error: 'Anfrage ungültig', details: checked.errors });
+        const q0 = quotaFor(all, device);
+        if (q0.busy) return send(res, 409, { error: 'Es läuft schon eine Rezeptanfrage. Bitte warte, bis sie fertig ist.', step: 'busy', quota: q0 });
+        if (q0.left <= 0) return send(res, 429, { error: `Tageslimit erreicht: ${q0.limit} Rezeptanfragen pro Tag.`, step: 'limit', quota: q0 });
+        INFLIGHT.add(device);
         let result;
         try {
           const account = await sessionFor(device, fetch, { fresh: true }).catch(e => { throw new FlowError('pairing', e.message); });
@@ -149,14 +153,16 @@ export function createServer() {
           if (e.trace) log('[ABLAUF]', e.trace.map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '));
           return send(res, 422, { error: e.message, step: e.step, siteError: e.siteError || null, fields: e.fields || [], ...(e.available ? { available: e.available } : {}) });
         }
+        finally { INFLIGHT.delete(device); }
         const rec = { id: result.orderNumber ? '#' + result.orderNumber : '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null, orderNumber: result.orderNumber || null };
         all.unshift(rec); save('requests', all.slice(0, 500));
         log('[ABLAUF]', (result.trace || []).map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '), '· gesamt', (result.trace || []).reduce((a, x) => a + (x.ms || 0), 0) + 'ms');
         log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id, result.summary.pharmacy.name, result.summary.totalG + ' g', 'Summe', result.summary.cartSum);
-        return send(res, 201, { request: publicRequest(rec), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
+        return send(res, 201, { request: publicRequest(rec), quota: quotaFor(all, device), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
       }
+      if (req.method === 'GET' && p === '/api/quota') return send(res, 200, quotaFor(all, device));
       if (req.method === 'GET' && p === '/api/requests')
-        return send(res, 200, { requests: all.filter(r => r.device === device).map(publicRequest) });
+        return send(res, 200, { requests: all.filter(r => r.device === device).map(publicRequest), quota: quotaFor(all, device) });
       if (req.method === 'POST' && (m = /^\/api\/requests\/(.+)\/picked-up$/.exec(p))) {
         const r = all.find(x => x.device === device && x.id === decodeURIComponent(m[1]));
         if (!r) return send(res, 404, { error: 'nicht gefunden' });
@@ -178,6 +184,15 @@ export function createServer() {
       return send(res, e.code && e.code >= 400 && e.code < 600 ? e.code : 500, { error: e.message });
     }
   });
+}
+
+// Tageslimit je Gerät (Kalendertag Europe/Berlin) und nur eine laufende Anfrage gleichzeitig
+const INFLIGHT = new Set();
+const berlinDay = ts => new Date(ts).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+export function quotaFor(all, device) {
+  const today = berlinDay(Date.now());
+  const used = all.filter(r => r.device === device && berlinDay(r.createdAt) === today).length;
+  return { used, limit: config.dailyLimit, left: Math.max(0, config.dailyLimit - used), busy: INFLIGHT.has(device) };
 }
 
 // Rezept-Status: nur offene, echte Bestellungen, selten (Sleekshop nicht im Minutentakt belasten)

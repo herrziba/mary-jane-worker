@@ -3240,7 +3240,7 @@ function mainMenu(){return{sel:0,pos:0,bump:0,rip:0,t0:0,enter(){this.t0=NOW;},r
       if(it.k==='neu'&&window.newBadge)newBadge(W/2,cy,p?30:(SH?19:26),t);else lineIco(it.m,W/2,cy,s*(0.9+0.1*Math.sin(t/700)),b);
       const lab='[ '+it.n.toLowerCase()+' ]',lf='m';txt(lab,W/2,p?182:(SH?71:110),{f:lf,a:'center'});
       if(Math.floor(t/500)%2){const w=tw(lab,lf);box(W/2+w/2+3,(p?182:(SH?71:110))+3,lf==='l'?6:5,lf==='l'?16:12);}
-      const sub=it.k==='rezept'?(st.paired?'status: gekoppelt':'status: nicht gekoppelt'):{bestand:'live-bestand je apotheke',orders:'deine anfragen',neu:'frische blüten · stand '+NEW_STAND,set:'koppeln · wlan · anzeige'}[it.k];
+      const sub=it.k==='rezept'?(st.paired?'gekoppelt · '+quotaShort().toLowerCase():'status: nicht gekoppelt'):{bestand:'live-bestand je apotheke',orders:'deine anfragen',neu:'frische blüten · stand '+NEW_STAND,set:'koppeln · wlan · anzeige'}[it.k];
       txt(sub,W/2,p?214:(SH?89:136),{f:'s',a:'center',tone:0.4});
       txt(String(this.sel+1).padStart(2,'0')+' / '+String(n).padStart(2,'0'),W/2,p?H-16:H-12,{f:'s',a:'center',tone:0.45});
       if(!p){txt('‹',14,cy-12,{f:'l',a:'center',tone:0.3});txt('›',W-14,cy-12,{f:'l',a:'center',tone:0.3});}return;}
@@ -3257,7 +3257,7 @@ function mainMenu(){return{sel:0,pos:0,bump:0,rip:0,t0:0,enter(){this.t0=NOW;},r
       const b=i===this.sel?Math.max(0,1-(NOW-this.bump)/260):0,spin=i===this.sel?t/1100:0.6*Math.sign(o||1);
       draw3D(its[i].m,x,y-b*6,sz,spin,-0.32+(i===this.sel?Math.sin(t/900)*0.08:0));});
     const it=its[this.sel];txt(it.n,W/2,p?178:120,{f:'l',a:'center'});
-    if(it.k==='rezept')txt(st.paired?'gekoppelt – bereit':'nicht gekoppelt',W/2,p?206:146,{f:'s',a:'center',tone:st.paired?null:0.35});
+    if(it.k==='rezept')txt(st.paired?'gekoppelt · '+quotaShort():'nicht gekoppelt',W/2,p?206:146,{f:'s',a:'center',tone:st.paired?null:0.35});
     else txt({rezept:'',bestand:'Live-Bestand je Apotheke',orders:'Deine Anfragen',neu:'Frische Blüten · Stand '+NEW_STAND,set:'Koppeln, WLAN, Anzeige …'}[its[this.sel].k],W/2,p?206:146,{f:'s',a:'center'});
     for(let i=0;i<n;i++){const x=W/2+(i-(n-1)/2)*9,y=p?H-14:H-6;if(i===this.sel)abox(x-3,y-1,6,3);else box(x-1,y,2,2);}
     if(!p){poly([[10,cy],[18,cy-7],[18,cy+7]],true);poly([[W-10,cy],[W-18,cy-7],[W-18,cy+7]],true);}}}}
@@ -3479,7 +3479,18 @@ function pairNeeded(){return listScreen({title:'REZEPT',top:()=>{const p=P();dra
 function maxOpen(){return listScreen({title:'REZEPT',top:()=>{const p=P();draw3D('lock',W/2,p?62:36,p?28:20,NOW/1200,-0.3);
     let y=ctext('Du hast schon 2 offene Anfragen.',p?104:66,'m');return ctext('Neue Anfrage erst, wenn eine davon geprüft ist.',y,'s')+4;},
   items:[{label:'Meine Bestellungen',on:()=>replace(ordersScreen())},{label:'Zurück',on:()=>pop()}]});}
-function startRezept(){if(!st.paired){push(pairNeeded());return;}
+/* Tageslimit: 3 Rezeptanfragen pro Tag und Gerät, immer nur eine gleichzeitig */
+const DAY_LIMIT=3;let SENDING=false;
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function quotaToday(){const k=dayKey(Date.now()),ids=new Set();(st.orders||[]).forEach(o=>{if(o.ts&&dayKey(o.ts)===k)ids.add(o.id);});return{used:ids.size,limit:DAY_LIMIT,busy:SENDING};}
+function quotaShort(){const q=quotaToday();return 'heute '+Math.min(q.used,q.limit)+'/'+q.limit+' Anfragen';}
+function quotaStr(){const q=quotaToday();return 'heute '+Math.min(q.used,q.limit)+' / '+q.limit+' Rezeptanfragen';}
+function quotaBlock(q){return listScreen({title:'REZEPT',top:()=>{const p=P();draw3D('lock',W/2,p?62:36,p?28:20,NOW/1200,-0.3);
+    let y=ctext(q.busy?'Es läuft schon eine Rezeptanfrage.':'Tageslimit erreicht: '+q.limit+' / '+q.limit+' Rezeptanfragen.',p?104:66,'m');
+    return ctext(q.busy?'Bitte warte, bis sie fertig übertragen ist.':'Morgen kannst du wieder eine Anfrage senden.',y,'s')+4;},
+  items:[{label:'Meine Bestellungen',on:()=>replace(ordersScreen())},{label:'Zurück',on:()=>pop()}]});}
+function quotaOk(){const q=quotaToday();if(q.busy||q.used>=q.limit){fail();push(quotaBlock(q));return false;}return true;}
+function startRezept(){if(!st.paired){push(pairNeeded());return;}if(!quotaOk())return;
   RZ={paired:!!st.paired,apo:null,km:0,data:st.paired?Object.assign({},st.paired):{vn:'',nn:'',dob:'',em:'',tel:''},agb:false,nl:false,ans:{},ds:false,code:'NOW',cart:[],fb:''};
   RZ.steps=['plz','apo','fragebogen','kategorie','bluete','menge','uebersicht','senden'];
   push(apoPicker({title:'REZEPT',step:sl('plz'),step2:sl('apo'),onPick:(a,i,km)=>{RZ.apo=i;RZ.km=km;rzNext('apo');}}));}
@@ -3613,7 +3624,7 @@ function korbScreen(){const s=listScreen({title:'WARENKORB',step:sl('korb'),top:
       {label:'Weiter ►',disabled:!RZ.cart.length,why:'Warenkorb ist leer',on:()=>rzNext('korb')}])});s._korb=true;return s;}
 function uebersichtScreen(){const D=RZ.data,A=APOS[RZ.apo];
   const paras=['Apotheke: '+A.n+' ('+kmStr(RZ.km)+')','Name: '+D.vn+' '+D.nn+' · geb. '+D.dob,'E-Mail: '+D.em].concat(D.tel?['Telefon: '+D.tel]:[]).concat([])
-      .concat(['Summe: '+cartG()+' g · '+eur(cartE()),
+      .concat(['Summe: '+cartG()+' g · '+eur(cartE()),'Rezeptanfragen '+quotaStr(),
       RZ.fb==='übernommen'?'Fragebogen: gespeicherten übernommen':'Fragebogen: neu ausgefüllt']);
   const cartItems=()=>(cartMerge(),RZ.cart).map((c,k)=>({label:PR()[c.s].n,right:cartLbl(c)+' · '+eur(c.g*PR()[c.s].p),iw:12,icon:trashIco,
     on:()=>push(yesNo({title:'ÜBERSICHT',q:PR()[c.s].n+' aus dem Warenkorb löschen?',sel:1,on:y=>{if(y){RZ.cart.splice(k,1);toast('Gelöscht');if(!RZ.cart.length){pop();while(cur()&&cur()._ueb)pop();push(bluetenScreen());return;}}pop();}}))}));
@@ -3629,7 +3640,8 @@ function uebersichtScreen(){const D=RZ.data,A=APOS[RZ.apo];
 
 /* Senden – Übertragung mit WOW-Effekt */
 function doSend(){if(!online()){fail();toast('Keine Verbindung',2000);return;}
-  push(wowSend({after:()=>{
+  if(!quotaOk())return;SENDING=true;
+  push(wowSend({after:()=>{SENDING=false;
     if(RZ.paired){const id='#'+(4000+Math.floor(Math.random()*999));
       RZ.cart.forEach(c=>st.orders.unshift({id,d:'22.12.2026',s:PR()[c.s].n,g:c.g,a:APOS[RZ.apo].n,e:c.g*PR()[c.s].p,st:'In Prüfung',ts:Date.now()}));save();}
     replace(sentScreen({title:'GESENDET',step:sl('senden'),btn:'WEITER',
@@ -4322,7 +4334,9 @@ apoPicker=function(o){const go=plz=>{st.lastPlz=plz;save();push(waitScreen(o.tit
 /* ---------- Anfrage starten: Konto + Adresse nötig ---------- */
 const _startRezept=startRezept;
 startRezept=function(){if(!liveKey()){return;}if(!st.paired||!st.paired.live){push(pairNeeded());return;}
-  if(!liveAddr()){return;}_startRezept();};
+  if(!liveAddr()){return;}
+  /* Kontingent beim Worker abfragen: 3 pro Tag, nur eine gleichzeitig */
+  api('/api/quota').then(q=>{LQ=q;_startRezept();}).catch(e=>{toast(e.message,2500);});};
 
 /* ---------- Mengen in der Packungsgröße der Sorte (3 g / 5 g) ---------- */
 const stepOf=s=>s.step||5;
@@ -4346,7 +4360,8 @@ function liveAnswers(){const A={f3:true,f8:!!RZ.nl};QS.forEach((Q,i)=>{const a=R
 doSend=function(extraPatient){if(!online()){fail();toast('Keine Verbindung',2000);return;}
   const body={address:st.addr,pharmacyId:APOS[RZ.apo].id,items:RZ.cart.map(c=>({productId:PR()[c.s].id,grams:c.g})),answers:liveAnswers()};
   if(extraPatient)body.patient=extraPatient;
-  let res=null,err=null;api('/api/requests',{method:'POST',body}).then(r=>res=r).catch(e=>err=e);
+  if(!quotaOk())return;SENDING=true;
+  let res=null,err=null;api('/api/requests',{method:'POST',body}).then(r=>{res=r;if(r.quota)LQ=r.quota;}).catch(e=>{err=e;if(e.data&&e.data.quota)LQ=e.data.quota;}).finally(()=>{SENDING=false;});
   const showErr=()=>{const d=err.data||{};
     if(d.step==='patient'&&(d.fields||[]).includes('dob')){replace(dateEdit({title:'GEBURTSDATUM',value:'01.01.1990',onDone:v=>{pop();doSend({dob:v});}}));return;}
     replace(errScreen('ANFRAGE',(d.error||err.message)+(d.step?' ['+d.step+']':''),()=>doSend(extraPatient)));};
@@ -4366,7 +4381,9 @@ doSend=function(extraPatient){if(!online()){fail();toast('Keine Verbindung',2000
   push(ws);};
 
 /* ---------- Status vom Worker ---------- */
-function liveSync(){if(!LIVE.key)return Promise.resolve();return api('/api/requests').then(d=>{let ch=false;(d.requests||[]).forEach(r=>{(st.orders||[]).forEach(o=>{if(o.live&&o.id===r.id&&o.st!==r.status){o.st=r.status;ch=true;}});});if(ch)save();}).catch(()=>{});}
+let LQ=null;
+quotaToday=function(){return LQ?{used:LQ.used,limit:LQ.limit,busy:SENDING||!!LQ.busy}:{used:0,limit:DAY_LIMIT,busy:SENDING};};
+function liveSync(){if(!LIVE.key)return Promise.resolve();return api('/api/requests').then(d=>{if(d.quota)LQ=d.quota;let ch=false;(d.requests||[]).forEach(r=>{(st.orders||[]).forEach(o=>{if(o.live&&o.id===r.id&&o.st!==r.status){o.st=r.status;ch=true;}});});if(ch)save();}).catch(()=>{});}
 const _orders=ordersScreen;
 ordersScreen=function(){liveSync();return _orders();};
 markPickedUp=function(o){api('/api/requests/'+encodeURIComponent(o.id)+'/picked-up',{method:'POST',body:{}}).then(()=>{(st.orders||[]).forEach(x=>{if(x.id===o.id)x.st='Abgeholt';});save();})
