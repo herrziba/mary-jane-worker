@@ -3602,8 +3602,9 @@ function mengeScreen(si){const S=PR()[si];return{g:5,
   draw(t){hdr('MENGE',sl('menge'));const im=!!S.im,p=P();let cx=W/2,L=40,R=W-40;
     if(im){if(p){nugBox(S,W/2-42,22,84,t);g.translate(0,112);}else if(PAD){const sz=DEV==='r36u'?130:146,oy=24;if(DEV==='r36u'){nugBox(S,(W-sz)/2,16,sz,t);g.translate(0,150);}else{nugBox(S,10,20,sz,t);cx=(sz+20+W)/2;L=sz+24;R=W-12;g.translate(0,oy);}}else{const SHh=H<150;nugBox(S,10,SHh?20:22,SHh?80:92,t);cx=((SHh?100:112)+W)/2;L=SHh?106:118;R=W-12;}}else if(p)g.translate(0,60);
     txt(S.n,cx,18,{a:'center'});txt('THC '+S.thc+' % · '+eur(S.p)+'/g',cx,32,{f:'s',a:'center'});
+    {const br=S.brand||brandOf(S.pn,S.n),ln=[br,S.x?'× '+S.x:''].filter(Boolean).join(' · ');if(ln){let v=ln;const mw=R-L-8;while(v.length>4&&tw(v,'s')>mw)v=v.slice(0,-2);if(v!==ln)v=v.slice(0,-1)+'…';txt(v,cx,43,{f:'s',a:'center',tone:0.35});}}
     const SH=!p&&!PAD&&H<150,a=Math.sin(t/200)*2,ay=SH?62:82;poly([[L-a,ay],[L+12-a,ay-10],[L+12-a,ay+10]],true);poly([[R+a,ay],[R-12+a,ay-10],[R-12+a,ay+10]],true);
-    txt(this.g+' g',cx,SH?44:58,{f:'xl',a:'center'});txt(eur(this.g*S.p),cx,SH?80:106,{a:'center'});
+    txt(this.g+' g',cx,SH?52:62,{f:'xl',a:'center'});txt(eur(this.g*S.p),cx,SH?80:106,{a:'center'});
     const used=cartG(),bx=SH?L:20,bw=SH?R-L:W-40,by=SH?96:126;frame(bx,by,bw,12);box(bx+2,by+2,(bw-4)*used/MAXG,8);tone(bx+2+(bw-4)*used/MAXG,by+2,(bw-4)*this.g/MAXG,8,0.5);
     txt('Warenkorb '+(used+this.g)+' / 60 g',SH?(L+R)/2:W/2,SH?110:142,{f:'s',a:'center'});if(!SH)ctext('drehen = ±'+(this.stp||5)+' g · drücken = übernehmen',156,'s');}};}
 function korbScreen(){const s=listScreen({title:'WARENKORB',step:sl('korb'),top:()=>{txt('Summe '+cartG()+' g · frei '+(MAXG-cartG())+' g',6,17,{f:'s'});if(P()){txt(eur(cartE()),6,28,{f:'l'});box(4,54,W-8,1);return 57;}txt(eur(cartE()),W-8,14,{a:'right'});box(4,28,W-8,1);return 31;},
