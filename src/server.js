@@ -67,7 +67,7 @@ async function findPharmacies(plz) {
   return list;
 }
 const publicPharmacy = ph => ({ id: ph.id, name: ph.name, street: ph.street, zip: ph.zip, city: ph.city, distance: ph.distance ?? null,
-  isOpen: ph.isOpen ?? null, openingToday: ph.openingToday || null, pickup: ph.pickup !== false, express: !!ph.express });
+  isOpen: ph.isOpen ?? null, openingToday: ph.openingToday || null, pickup: ph.pickup !== false, express: !!ph.express, fastService: !!ph.fastService, premium: !!ph.premium });
 
 export function createServer() {
   return http.createServer(async (req, res) => {

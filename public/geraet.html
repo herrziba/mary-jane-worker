@@ -3031,7 +3031,7 @@ const EN={
 'drücken = weiter':'press = next','drücken = OK':'press = OK','drücken = zurück':'press = back','lang drücken = zurück':'long press = back',
 'Deine Anfrage wurde zur ärztlichen Prüfung übermittelt.':'Your request has been sent for medical review.','Alle Infos kommen per E-Mail an':'All details will be sent by e-mail to','ärztliche Prüfung':'medical review',
 'IN PRÜFUNG':'IN REVIEW','GEPRÜFT':'REVIEWED','ABGEHOLT':'PICKED UP','NICHT ABGEHOLT':'NOT PICKED UP',
-'In Prüfung':'In review','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
+'In Prüfung':'In review','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
 'Meine Bestellungen sind erst nach dem Koppeln sichtbar.':'My orders are only visible after pairing.','THC · Bestand':'THC · stock',
 'Gekoppelt mit':'Paired with','Entkoppeln':'Unpair','Gerät wirklich entkoppeln? Gespeicherte Daten werden gelöscht.':'Really unpair the device? Saved data will be deleted.','Entkoppelt':'Unpaired',
 'Kopplung simulieren':'Simulate pairing','QR auf mary.now scannen und Code bestätigen.':'Scan the QR on mary.now and confirm the code.','Daten sind auf dem Gerät gespeichert.':'Data is stored on the device.',
@@ -3288,7 +3288,10 @@ function bInfo(ai,i,s){const v=REAL[ai]?s.q:STOCK[ai][i];return s.thc+'% · '+(!
 function bestandList(ai){return listScreen({title:()=>'BESTAND · '+APOS[ai].n,rh:()=>P()?27:15,step:()=>online()?'LIVE':'OFFLINE',
   top:()=>{txt('Blüte',6,16,{f:'s'});if(!P())txt('THC · Bestand',W-9,16,{f:'s',a:'right'});return 26;},
   items:prods(ai).map((s,i)=>({label:s.n,iw:s.im?28:0,icon:s.im?((x,y)=>thumb(s,x,y+1,18)):undefined,right:()=>P()?null:bInfo(ai,i,s),rf:'s',sub:()=>P()?bInfo(ai,i,s):'',on:()=>push(bluetenInfo(ai,i))}))});}
-function bluetenInfo(ai,i){const s=prods(ai)[i];return{zoom:false,zk:0,zt:0,press(){SND.ok();this.zoom=!this.zoom;this.zt=NOW;},long(){SND.back();pop();},turn(){},
+function bluetenInfo(ai,i){const s=prods(ai)[i];return{zoom:false,zk:0,zt:0,foc:false,
+  press(){if(this.zoom){SND.back();this.zoom=false;this.zt=NOW;return;}if(!this.foc){fail();toast(TR('Rad drehen = Blüte wählen'),1400);return;}SND.ok();this.zoom=true;this.zt=NOW;},
+  long(){SND.back();if(this.zoom){this.zoom=false;this.zt=NOW;return;}pop();},
+  turn(d){if(this.zoom)return;const f=d>0;if(f!==this.foc){this.foc=f;SND.tick();}},
   draw(t){hdr(s.n,online()?'LIVE':'OFFLINE');const p=P(),v=REAL[ai]?s.q:STOCK[ai][i],sold=!online()||v===0;
     const L=[[s.n,'m',0],[s.pn||'','s',0.45]].concat(s.x?[[TR('Kreuzung')+': '+s.x,'s',0]]:[]).concat([['',null],[TR('THC')+': '+s.thc+' %   CBD: '+(s.cbd!=null?s.cbd:'<1')+' %','s',0],
       [TR('Preis')+': '+(s.p?eur(s.p)+' / g':'–'),'s',0],[TR('5 g')+': '+(s.p5?eur(s.p5):'–'),'s',0],
@@ -3297,10 +3300,12 @@ function bluetenInfo(ai,i){const s=prods(ai)[i];return{zoom:false,zk:0,zt:0,pres
     {const k=clamp((NOW-this.zt)/260,0,1);this.zk=this.zoom?k:1-k;}
     const r0=p?[(W-84)/2,20,84]:[8,22,86],big=Math.min(W-12,H-(H>=150?36:22)),r1=[(W-big)/2,16,big],e=this.zk*this.zk*(3-2*this.zk),
       bx=r0[0]+(r1[0]-r0[0])*e,by=r0[1]+(r1[1]-r0[1])*e,bs=r0[2]+(r1[2]-r0[2])*e;
-    if(this.zk>0.02){nugBox(s,bx,by,bs,t);if(this.zk>0.9&&H>=150)txt(TR('drücken = zurück zoomen'),W/2,H-12,{f:'s',a:'center',tone:0.5});return;}
+    if(this.zk>0.02){if(this.zk>0.6)keygenBack(s.n,s.x||s.pn||'',t);nugBox(s,bx,by,bs,t,this.zk>0.6);return;}
     let x,y,tw2;if(p){const sz=84;nugBox(s,(W-sz)/2,20,sz,t);x=8;y=20+sz+10;tw2=W-16;}else{const sz=86;nugBox(s,8,22,sz,t);x=104;y=22;tw2=W-x-8;}
+    if(this.foc){const [fx,fy,fs]=r0,k=7,o=3+Math.floor(t/250)%2,x0=fx-o,y0=fy-o,x1=fx+fs+o-1,y1=fy+fs+o-1;
+      box(x0,y0,k,1);box(x0,y0,1,k);box(x1-k+1,y0,k,1);box(x1,y0,1,k);box(x0,y1,k,1);box(x0,y1-k+1,1,k);box(x1-k+1,y1,k,1);box(x1,y1-k+1,1,k);}
     L.forEach(([txt0,f,tone])=>{if(!f){y+=4;return;}wrap(txt0,tw2,f).forEach(l=>{txt(l,x,y,{f,tone,raw:1});y+=f==='m'?15:11;});});
-    if(H>=150&&Math.floor(t/600)%2)txt(TR('drücken = zoomen · lang = zurück'),W/2,H-12,{f:'s',a:'center',tone:0.5});}};}
+    if(H>=150&&Math.floor(t/600)%2)txt(TR(this.foc?'drücken = zoomen · lang = zurück':'Rad drehen = Blüte wählen'),W/2,H-12,{f:'s',a:'center',tone:0.5});}};}
 
 /* ---------- Meine Bestellungen ---------- */
 const ST_COL={'In Prüfung':{t:'IN PRÜFUNG',c:'#ffb020'},'Rezept ausgestellt':{t:'REZEPT DA',c:'#3aa0ff',dark:true},'Geprüft':{t:'GEPRÜFT',c:'#3aa0ff',dark:true},'Abgeholt':{t:'ABGEHOLT',c:'#2ee36f'},'Nicht abgeholt':{t:'NICHT ABGEHOLT',c:'#ff3b4a',dark:true}};
@@ -3707,9 +3712,22 @@ function nugRender(p,t){const tex=nugTexture(p);if(!tex)return null;
       const oi=(y*R+x)*4;out[oi]=q(tex[ti]);out[oi+1]=q(tex[ti+1]);out[oi+2]=q(tex[ti+2]);out[oi+3]=255;}}
   p._nctx.putImageData(p._nimg,0,0);return p._ncv;}
 /* Zeichnet die drehende Blüte in einen Kasten; ohne Bild: normales Vorschaubild */
-function nugBox(p,x,y,s,t){const cv=nugRender(p,t);if(!cv){thumb(p,x,y,s);return;}
+function nugBox(p,x,y,s,t,noFrame){const cv=nugRender(p,t);if(!cv){thumb(p,x,y,s);return;}
   cg.save();cg.imageSmoothingEnabled=false;cg.drawImage(cv,Math.round(x),Math.round(y),s,s);cg.restore();
-  cg.save();cg.strokeStyle='rgba(226,236,232,.7)';cg.lineWidth=1;cg.strokeRect(Math.round(x)+0.5,Math.round(y)+0.5,s-1,s-1);cg.restore();}
+  if(noFrame)return;cg.save();cg.strokeStyle='rgba(226,236,232,.7)';cg.lineWidth=1;cg.strokeRect(Math.round(x)+0.5,Math.round(y)+0.5,s-1,s-1);cg.restore();}
+
+/* Keygen-Hintergrund (Demoszene): Sternenfeld + Sinus-Scroller mit dem Sortennamen hinter der großen Blüte */
+function keygenBack(name,sub,t){const rnd=nugSeed('stars');
+  for(let i=0;i<46;i++){const sp=0.02+rnd()*0.07,x=((rnd()*W-t*sp)%W+W)%W,y=14+rnd()*(H-16),b=sp>0.06?0:sp>0.04?0.5:0.75;if(b)tone(Math.round(x),Math.round(y),1,1,b);else box(Math.round(x),Math.round(y),2,1);}
+  const PX=window.ptxt?(c,x,y,sz,tn)=>ptxt(c,x,y,{size:sz,raw:1,tone:tn}):(c,x,y,sz,tn)=>txt(c,x,y,{f:'l',raw:1,tone:tn});
+  const big=H<150?14:18,msg=('   '+name+'   ***   '+(sub||'')+'   ***   ').toUpperCase();
+  g.save();g.font=window.PXF?PXF(big):F.l;const cw=Math.max(8,g.measureText('M').width+1);g.restore();
+  const total=msg.length*cw,off=(t*0.06)%total;
+  for(let i=0;i<msg.length*2;i++){const x=i*cw-off;if(x<-cw||x>W)continue;const ch=msg[i%msg.length];if(ch===' ')continue;
+    const y=H/2-big/2+Math.sin(i*0.45+t/260)*(H*0.26);PX(ch,Math.round(x),Math.round(y),big,0);}
+  // kleiner Gegen-Scroller unten
+  const sm=H<150?6:7,m2=('mary_jane.exe  ::  '+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
+  const tot2=m2.length*cw2,o2=tot2-(t*0.04)%tot2;for(let i=0;i<m2.length*3;i++){const x=i*cw2-o2;if(x<-cw2||x>W)continue;const ch=m2[i%m2.length];if(ch!==' ')PX(ch,Math.round(x),H-12+Math.round(Math.sin(i*0.8+t/200)*2),sm,0.45);}}
 
 /* ================= FARBIGE ICONS (Farb-Skins) + Effekte ================= */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
@@ -4151,7 +4169,7 @@ pairScreen=function(){const S={sel:0,info:null,start:null,err:null,last:0,
     txt('gültig '+mm+(Math.floor(t/500)%2?' · warte …':''),164,H-16,{f:'s'});}};return S;};
 
 /* ---------- Apotheken per PLZ (live) ---------- */
-function liveApos(list){APOS.length=0;list.forEach(a=>APOS.push({id:a.id,n:a.name,str:a.street,plz:a.zip,ort:a.city,bl:'',km:a.distance||0,express:!!a.express,off:a.isOpen===false?false:false}));
+function liveApos(list){APOS.length=0;list.forEach(a=>APOS.push({id:a.id,n:a.name,str:a.street,plz:a.zip,ort:a.city,bl:'',km:a.distance||0,express:!!(a.fastService||a.express),off:a.isOpen===false?false:false}));
   return APOS.map((a,i)=>({a,i,km:a.km}));}
 const _numOf=s=>{const m=/([\d.,]+)\s*%\s*THC/i.exec(s||'');return m?parseFloat(m[1].replace(',','.')):0;},_cbdOf=s=>{const m=/([\d.,<]+)\s*%\s*CBD/i.exec(s||'');return m?m[1]:'–';};
 async function liveStock(i){const a=APOS[i];const d=await api('/api/pharmacies/'+a.id+'/stock',{auth:false});
