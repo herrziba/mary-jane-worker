@@ -3567,7 +3567,7 @@ function mengeScreen(si){const S=PR()[si];return{g:5,
     const back=STACK.findIndex(x=>x._korb||x._ueb);if(back>=0){while(STACK.length-1>back)pop();toast(S.n+' hinzugefügt');}
     else rzNext('menge');},
   draw(t){hdr('MENGE',sl('menge'));const im=!!S.im,p=P();let cx=W/2,L=40,R=W-40;
-    if(im){if(p){thumb(S,W/2-42,22,84);g.translate(0,112);}else if(PAD){const sz=DEV==='r36u'?130:146,oy=24;if(DEV==='r36u'){thumb(S,(W-sz)/2,16,sz);g.translate(0,150);}else{thumb(S,10,20,sz);cx=(sz+20+W)/2;L=sz+24;R=W-12;g.translate(0,oy);}}else{const SHh=H<150;thumb(S,10,SHh?20:22,SHh?80:92);cx=((SHh?100:112)+W)/2;L=SHh?106:118;R=W-12;}}else if(p)g.translate(0,60);
+    if(im){if(p){nugBox(S,W/2-42,22,84,t);g.translate(0,112);}else if(PAD){const sz=DEV==='r36u'?130:146,oy=24;if(DEV==='r36u'){nugBox(S,(W-sz)/2,16,sz,t);g.translate(0,150);}else{nugBox(S,10,20,sz,t);cx=(sz+20+W)/2;L=sz+24;R=W-12;g.translate(0,oy);}}else{const SHh=H<150;nugBox(S,10,SHh?20:22,SHh?80:92,t);cx=((SHh?100:112)+W)/2;L=SHh?106:118;R=W-12;}}else if(p)g.translate(0,60);
     txt(S.n,cx,18,{a:'center'});txt('THC '+S.thc+' % · '+eur(S.p)+'/g',cx,32,{f:'s',a:'center'});
     const SH=!p&&!PAD&&H<150,a=Math.sin(t/200)*2,ay=SH?62:82;poly([[L-a,ay],[L+12-a,ay-10],[L+12-a,ay+10]],true);poly([[R+a,ay],[R-12+a,ay-10],[R-12+a,ay+10]],true);
     txt(this.g+' g',cx,SH?44:58,{f:'xl',a:'center'});txt(eur(this.g*S.p),cx,SH?80:106,{a:'center'});
@@ -3640,6 +3640,71 @@ function wowSend(o){return{noLong:true,t0:0,lt:0,
       for(let i=0;i<10;i++){const a=i*Math.PI/5+t/900,r1=R+8+Math.sin(t/120+i)*3;line(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1,cx+Math.cos(a)*(r1+6),cy+Math.sin(a)*(r1+6),2);}
       if(e>3.1&&Math.floor(t/450)%2)txt('drücken = weiter',W/2,H-12,{f:'s',a:'center'});}
     fxDraw(dt);}};}
+
+/* ================= PS1-BLÜTE =================
+   Eine Low-Poly-Blüte im PlayStation-1-Stil, die sich um die eigene Achse dreht:
+   - Textur = Produktbild der Sorte (auf 32×32 verkleinert, Nearest Neighbor)
+   - affines Texture-Mapping ohne Perspektivkorrektur (das typische „Wabern“)
+   - Eckpunkte auf ganze Pixel gerundet (Vertex-Jitter), Painter-Sortierung statt Z-Buffer
+   - kleine Renderfläche (64×64), hochskaliert ohne Glättung, Farbtiefe auf 15 Bit reduziert
+   Form: tropfenförmige Knolle mit zufälligen Ausbuchtungen (je Sorte gleich, Seed = Produkt-ID). */
+const NUG_RES=64,NUG_TEX=32;
+function nugSeed(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0;}return()=>{h^=h<<13;h>>>=0;h^=h>>>17;h^=h<<5;h>>>=0;return h/4294967296;};}
+function nugMesh(seed){const rnd=nugSeed(seed),ph=rnd()*6.28,SEG=12,RING=9,V=[],UV=[],F=[];
+  // Profil: unten rund, Mitte am breitesten, oben spitz zulaufend
+  const prof=k=>{const y=-1+k*2.1;const r=k<0.18?Math.sin(k/0.18*Math.PI/2)*0.62:0.62*Math.pow(Math.cos((k-0.18)/0.82*Math.PI/2),0.8)+0.05*(1-k);return[y,r];};
+  V.push([0,-1.05,0]);UV.push([0.5,1]);
+  for(let r=1;r<=RING;r++){const k=r/(RING+1),[y,rad]=prof(k);
+    for(let s=0;s<=SEG;s++){const a=s/SEG*Math.PI*2,bump=1+0.16*Math.sin(a*3+r*1.7+ph)+0.1*Math.sin(a*5-r*2.3+ph*2)+(s<SEG?(rnd()-0.5)*0.18:0);V.push([Math.cos(a)*rad*bump,y+(rnd()-0.5)*0.06,Math.sin(a)*rad*bump]);UV.push([s/SEG,1-k]);}}
+  // Naht schließen: letzter Punkt jedes Rings = erster (gleiche Position, andere UV)
+  for(let r=0;r<RING;r++){const b=1+r*(SEG+1);V[b+SEG]=V[b].slice();}
+  V.push([0,1.18,0]);UV.push([0.5,0]);const top=V.length-1;
+  for(let s=0;s<SEG;s++)F.push([0,1+s+1,1+s]);
+  for(let r=0;r<RING-1;r++)for(let s=0;s<SEG;s++){const a=1+r*(SEG+1)+s,b=a+SEG+1;F.push([a,a+1,b+1],[a,b+1,b]);}
+  const lb=1+(RING-1)*(SEG+1);for(let s=0;s<SEG;s++)F.push([lb+s,lb+s+1,top]);
+  // ein paar „Blätter“ (Zuckerblätter) als kleine Dreiecke außen
+  for(let i=0;i<5;i++){const a=rnd()*Math.PI*2,y=-0.4+rnd()*1.0,r0=0.5,r1=0.95;const i0=V.length;
+    V.push([Math.cos(a)*r0,y-0.12,Math.sin(a)*r0],[Math.cos(a)*r0,y+0.12,Math.sin(a)*r0],[Math.cos(a+0.15)*r1,y+0.35,Math.sin(a+0.15)*r1]);
+    UV.push([0.1,0.9],[0.2,0.8],[0.3,0.95]);F.push([i0,i0+1,i0+2],[i0,i0+2,i0+1]);}
+  return{V,UV,F};}
+function nugTexture(p){if(p._ntex!==undefined)return p._ntex;const src=p.im&&p.im.complete&&p.im.naturalWidth?p.im:null;if(!src)return null;
+  try{const c=document.createElement('canvas');c.width=c.height=NUG_TEX;const x=c.getContext('2d');x.imageSmoothingEnabled=true;
+    // mittleren Ausschnitt nehmen (Makro der Blüte)
+    const w=src.naturalWidth,h=src.naturalHeight,m=Math.min(w,h)*0.8;x.drawImage(src,(w-m)/2,(h-m)/2,m,m,0,0,NUG_TEX,NUG_TEX);
+    const d=x.getImageData(0,0,NUG_TEX,NUG_TEX).data;
+    // Helligkeit und Sättigung anheben, damit dunkle Fotos auf dem kleinen Display lesbar bleiben
+    let lum=0;for(let i=0;i<d.length;i+=4)lum+=0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];lum/=d.length/4;const gain=Math.min(2.6,Math.max(1,150/(lum||1)));
+    for(let i=0;i<d.length;i+=4){const l=0.3*d[i]+0.59*d[i+1]+0.11*d[i+2];for(let k=0;k<3;k++)d[i+k]=Math.min(255,(l+(d[i+k]-l)*1.45)*gain);}
+    p._ntex=d;}catch(e){p._ntex=null;}return p._ntex;}
+function nugRender(p,t){const tex=nugTexture(p);if(!tex)return null;
+  if(!p._nmesh)p._nmesh=nugMesh(p.id||p.n);if(!p._ncv){p._ncv=document.createElement('canvas');p._ncv.width=p._ncv.height=NUG_RES;p._nctx=p._ncv.getContext('2d');p._nimg=p._nctx.createImageData(NUG_RES,NUG_RES);}
+  const {V,UV,F}=p._nmesh,R=NUG_RES,out=p._nimg.data;out.fill(0);
+  const ay=t/1100,ax=0.28+Math.sin(t/1700)*0.08,ca=Math.cos(ay),sa=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax),bob=Math.sin(t/600)*0.04;
+  const P=V.map(([x,y,z])=>{let X=x*ca-z*sa,Z=x*sa+z*ca,Y=y+bob;const Y2=Y*cx-Z*sx,Z2=Y*sx+Z*cx;const d=3.4/(3.4+Z2);
+    return[Math.round(R/2+X*d*R*0.43),Math.round(R/2-Y2*d*R*0.40),Z2,X,Y2];});   // Vertex-Snapping
+  const L=[-0.45,0.6,-0.65],Ln=Math.hypot(...L);
+  const tris=F.map(f=>{const a=P[f[0]],b=P[f[1]],c=P[f[2]];
+    const ux=b[3]-a[3],uy=b[4]-a[4],uz=b[2]-a[2],vx=c[3]-a[3],vy=c[4]-a[4],vz=c[2]-a[2];
+    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,nl=Math.hypot(nx,ny,nz)||1;
+    const lit=0.62+0.6*Math.max(0,(nx*L[0]+ny*L[1]+nz*L[2])/(nl*Ln));
+    return{f,z:(a[2]+b[2]+c[2])/3,lit,cw:(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])};}).filter(o=>o.cw<0).sort((m,n)=>n.z-m.z);
+  for(const o of tris){const [i0,i1,i2]=o.f,pa=P[i0],pb=P[i1],pc=P[i2],ta=UV[i0],tb=UV[i1],tc=UV[i2];
+    const minX=Math.max(0,Math.min(pa[0],pb[0],pc[0])),maxX=Math.min(R-1,Math.max(pa[0],pb[0],pc[0])),minY=Math.max(0,Math.min(pa[1],pb[1],pc[1])),maxY=Math.min(R-1,Math.max(pa[1],pb[1],pc[1]));
+    const den=(pb[1]-pc[1])*(pa[0]-pc[0])+(pc[0]-pb[0])*(pa[1]-pc[1]);if(!den)continue;
+    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+      const w0=((pb[1]-pc[1])*(x-pc[0])+(pc[0]-pb[0])*(y-pc[1]))/den,w1=((pc[1]-pa[1])*(x-pc[0])+(pa[0]-pc[0])*(y-pc[1]))/den,w2=1-w0-w1;
+      if(w0<0||w1<0||w2<0)continue;
+      // affin (ohne Perspektivkorrektur) – wie auf der PS1
+      const u=(w0*ta[0]+w1*tb[0]+w2*tc[0])*2%1,v=w0*ta[1]+w1*tb[1]+w2*tc[1];
+      const tx=Math.min(NUG_TEX-1,Math.max(0,Math.floor(u*NUG_TEX))),ty=Math.min(NUG_TEX-1,Math.max(0,Math.floor(v*NUG_TEX))),ti=(ty*NUG_TEX+tx)*4;
+      // 4×4-Dither + 15-Bit-Farbe
+      const dith=((x&3)*4+(y&3))/16-0.5,k=o.lit,q=c=>Math.max(0,Math.min(255,(Math.round((c*k+dith*8)/8)*8)));
+      const oi=(y*R+x)*4;out[oi]=q(tex[ti]);out[oi+1]=q(tex[ti+1]);out[oi+2]=q(tex[ti+2]);out[oi+3]=255;}}
+  p._nctx.putImageData(p._nimg,0,0);return p._ncv;}
+/* Zeichnet die drehende Blüte in einen Kasten; ohne Bild: normales Vorschaubild */
+function nugBox(p,x,y,s,t){const cv=nugRender(p,t);if(!cv){thumb(p,x,y,s);return;}
+  cg.save();cg.imageSmoothingEnabled=false;cg.drawImage(cv,Math.round(x),Math.round(y),s,s);cg.restore();
+  cg.save();cg.strokeStyle='rgba(226,236,232,.7)';cg.lineWidth=1;cg.strokeRect(Math.round(x)+0.5,Math.round(y)+0.5,s-1,s-1);cg.restore();}
 
 /* ================= FARBIGE ICONS (Farb-Skins) + Effekte ================= */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
