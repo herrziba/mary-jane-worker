@@ -23,3 +23,8 @@ export function isSigned(order) {
   const v = a && a.signed && (a.signed.value ?? a.signed);
   return v === true || v === 'true' || v === '1';
 }
+
+// Storniert (order_state CANCELED) → kein Rezept mehr zu erwarten, nicht weiter abfragen
+export function isCanceled(order) {
+  return String(order && order.order_state || '').toUpperCase() === 'CANCELED';
+}

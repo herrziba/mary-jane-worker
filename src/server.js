@@ -10,7 +10,7 @@ import { MaryNowSession, pharmacyList } from './marynow.js';
 import { FIELDS } from './questionnaire.js';
 import { getAccount, publicAccount, removeAccount, sessionFor } from './accounts.js';
 import { startPairing, pairLogin, pairRegisterStart, pairRegisterVerify, PAIR_PAGE } from './pairing.js';
-import { getOrder, isSigned, sleekshopReady } from './sleekshop.js';
+import { getOrder, isSigned, isCanceled, sleekshopReady } from './sleekshop.js';
 import { checkBfarm, newOnMarket } from './bfarm.js';
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -184,14 +184,17 @@ export function createServer() {
 export async function checkSigned(fetchImpl = fetch) {
   if (!sleekshopReady()) return { checked: 0, skipped: 'Sleekshop-Zugang fehlt' };
   const all = load('requests', []);
-  const open = all.filter(r => !r.dryRun && r.orderId && !r.signed && !r.pickedUpAt && Date.now() - r.createdAt < 14 * 864e5);
-  let signed = 0;
+  const open = all.filter(r => !r.dryRun && r.orderId && !r.signed && !r.canceled && !r.pickedUpAt && Date.now() - r.createdAt < 14 * 864e5);
+  let signed = 0, canceled = 0;
   for (const r of open) {
-    try { if (isSigned(await getOrder(r.orderId, fetchImpl))) { r.signed = true; r.signedAt = Date.now(); signed++; } }
-    catch (e) { log('Status-Fehler', r.id, e.message); }
+    try {
+      const o = await getOrder(r.orderId, fetchImpl);
+      if (isCanceled(o)) { r.canceled = true; r.canceledAt = Date.now(); canceled++; }
+      else if (isSigned(o)) { r.signed = true; r.signedAt = Date.now(); signed++; }
+    } catch (e) { log('Status-Fehler', r.id, e.message); }
   }
-  if (signed) save('requests', all);
-  return { checked: open.length, signed };
+  if (signed || canceled) save('requests', all);
+  return canceled ? { checked: open.length, signed, canceled } : { checked: open.length, signed };
 }
 
 function scheduleStatus() {

@@ -109,6 +109,11 @@ await t('Sleekshop: signed=true → „Rezept ausgestellt“', async () => {
   const r = await j(`/api/requests/${encodeURIComponent(real.id)}`, { headers: KEY });
   assert.equal(r.body.request.status, 'Rezept ausgestellt'); assert.equal(r.body.request.canMarkPickedUp, true);
 });
+await t('Storniert in Sleekshop → wird nicht mehr abgefragt', async () => {
+  const { isCanceled } = await import('../src/sleekshop.js');
+  assert.equal(isCanceled({ order_state: 'CANCELED' }), true);
+  assert.equal(isCanceled({ order_state: 'OPEN' }), false);
+});
 await t('Am Gerät „Abgeholt“ → Status Abgeholt', async () => {
   const r = await post(`/api/requests/${encodeURIComponent(real.id)}/picked-up`, {});
   assert.equal(r.status, 200); assert.equal(r.body.request.status, 'Abgeholt');

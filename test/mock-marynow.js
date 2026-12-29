@@ -15,7 +15,7 @@ export const PRODUCTS = {
 };
 
 export function startMock(port = 0) {
-  const state = { sessions: new Map(), calls: [], orders: [], signed: new Set(), sms: new Map(),
+  const state = { sessions: new Map(), calls: [], orders: [], signed: new Set(), canceled: new Set(), sms: new Map(),
     users: new Map([['kunde@example.com', { password: 'geheim123', firstname: 'Test', lastname: 'Kunde', email: 'kunde@example.com', phone: '+49 160 0000000', birthday: '01.01.1990' }]]) };
   const srv = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -45,7 +45,7 @@ export function startMock(port = 0) {
       const id = Number(f.get('id_order'));
       const attrs = { pharma_id: { name: 'pharma_id', value: '62' } };
       if (state.signed.has(id)) attrs.signed = { name: 'signed', value: 'true' };
-      return send(200, { object: 'order', id, order_number: id + 1, attributes: attrs });
+      return send(200, { object: 'order', id, order_number: id + 1, order_state: state.canceled.has(id) ? 'CANCELED' : 'OPEN', attributes: attrs });
     }
 
     if (!sess) return send(401, { error: 'no_session' });
