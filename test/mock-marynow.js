@@ -42,10 +42,6 @@ export function startMock(port = 0) {
     if (url.pathname === '/srv/service/' && req.method === 'POST') {
       const f = new URLSearchParams(body);
       if (f.get('licence_username') !== 'lic' || f.get('licence_password') !== 'pw') return send(200, { object: 'error', message: 'auth' });
-      if (f.get('request') === 'get_content_details') {
-        const cid = Number(f.get('id_content'));
-        return send(200, { object: 'content', id: cid, class: 'pharmacy', attributes: { cannaflow_id: { value: cid === 340 ? 'OOWYBXB45' : '' }, cannaleo_id: { value: '' } } });
-      }
       const id = Number(f.get('id_order'));
       const attrs = { pharma_id: { name: 'pharma_id', value: '62' } };
       if (state.signed.has(id)) attrs.signed = { name: 'signed', value: 'true' };
