@@ -3293,7 +3293,7 @@ function bluetenInfo(ai,i){const s=prods(ai)[i];return{press(){SND.back();pop();
     const L=[[s.n,'m',0],[s.pn||'','s',0.45],['',null],[TR('THC')+': '+s.thc+' %   CBD: '+(s.cbd!=null?s.cbd:'<1')+' %','s',0],
       [TR('Preis')+': '+(s.p?eur(s.p)+' / g':'–'),'s',0],[TR('5 g')+': '+(s.p5?eur(s.p5):'–'),'s',0],
       [TR('Bestand')+': '+(sold?TR('nicht verfügbar'):v+(REAL[ai]?' Stk. (à 5 g)':' g')),'s',0],[TR('Apotheke')+': '+APOS[ai].n,'s',0.45]];
-    let x,y,tw2;if(p){const sz=84;thumb(s,(W-sz)/2,20,sz);x=8;y=20+sz+10;tw2=W-16;}else{const sz=86;thumb(s,8,22,sz);x=104;y=22;tw2=W-x-8;}
+    let x,y,tw2;if(p){const sz=84;nugBox(s,(W-sz)/2,20,sz,t);x=8;y=20+sz+10;tw2=W-16;}else{const sz=86;nugBox(s,8,22,sz,t);x=104;y=22;tw2=W-x-8;}
     L.forEach(([txt0,f,tone])=>{if(!f){y+=4;return;}wrap(txt0,tw2,f).forEach(l=>{txt(l,x,y,{f,tone,raw:1});y+=f==='m'?15:11;});});
     if(H>=150&&Math.floor(t/600)%2)txt(TR('drücken = zurück'),W/2,H-12,{f:'s',a:'center',tone:0.5});}};}
 
