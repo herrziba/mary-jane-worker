@@ -3292,7 +3292,7 @@ function apoScan(o){const D=2600,found=o.list.slice(0,6);return{t0:0,done:false,
       txt(n+' gefunden',x,92,{f:'l'});const bw=W-x-14;frame(x,126,bw,8);box(x+2,128,Math.min(1,e/D)*(bw-4),4);}}}}
 function apoList(o){return listScreen({title:o.title,step:o.step,rh:26,top:()=>{txt(o.sub,6,16,{f:'s'});if(o.list.some(x=>x.a.express)){const w=tw('Express-Apotheke','s');expBolt(W-14-w,19,false);txt('Express-Apotheke',W-8,16,{f:'s',a:'right'});}return 26;},
   /* Blitz-Apotheken (Express-Service: sofort bearbeitet, direkt abholbereit) zuerst und hervorgehoben */
-  items:o.list.slice().sort((p,q)=>(q.a.express?1:0)-(p.a.express?1:0)||p.km-q.km).map(x=>({label:x.a.n,bolt:!!x.a.express,hl:!!x.a.express,badge:x.a.express&&!x.a.off?{t:'EXPRESS',c:'#f4f20e',dark:true}:null,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:(x.a.express?'sofort abholbereit · ':'')+x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>o.onPick(x.a,x.i,x.km)}))});}
+  items:o.list.slice().sort((p,q)=>(q.a.express?1:0)-(p.a.express?1:0)||p.km-q.km).map(x=>({label:x.a.n,bolt:!!x.a.express,hl:!!x.a.express,badge:x.a.express&&!x.a.off?{t:'EXPRESS',c:'#f4f20e'}:null,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:(x.a.express?'sofort abholbereit · ':'')+x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>o.onPick(x.a,x.i,x.km)}))});}
 
 /* ---------- Bestand ---------- */
 function bestandStart(){return apoPicker({title:'BESTAND',onPick:(a,i)=>push(bestandList(i))});}
