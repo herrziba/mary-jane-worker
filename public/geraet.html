@@ -2768,6 +2768,7 @@ function listScreen(o){
         if(it.kind==='check'){frame(x,y+3,9,9,on);if(it.val)box(x+2,y+5,5,5,on);x+=13;}
         if(it.kind==='radio'){circle(x+4.5,y+7.5,4.5,false,on);if(it.val)circle(x+4.5,y+7.5,2.2,true,on);x+=13;}
         if(it.icon&&SK().icons!=='none'){it.icon(x,y,on);x+=it.iw||14;}
+        if(it.hl){cg.fillStyle='rgba(244,242,14,.9)';cg.fillRect(0,Math.round(y+2),2,Math.round(rh-gap-4));}
         if(it.bolt){expBolt(x+4,y+7.5,on);x+=12;}
         const r=typeof it.right==='function'?it.right():it.right;const rf=it.rf||'m',rw=r!=null?tw(r,rf)+8:0;const ty=y+1+(LS==='material'?2:0);
         marquee(it.label,x,ty,W-12-x-rw-(LS==='skew'?10:0),{white:on,tone:it.disabled&&!sel?0.45:null},sel);
@@ -3282,7 +3283,8 @@ function apoScan(o){const D=2600,found=o.list.slice(0,6);return{t0:0,done:false,
     else{const x=140;txt('Suche nach Apotheken',x,44);txt(TR('in deiner PLZ-Umgebung')+dots,x,58);txt('PLZ '+o.plz,x,76,{f:'s'});
       txt(n+' gefunden',x,92,{f:'l'});const bw=W-x-14;frame(x,126,bw,8);box(x+2,128,Math.min(1,e/D)*(bw-4),4);}}}}
 function apoList(o){return listScreen({title:o.title,step:o.step,rh:26,top:()=>{txt(o.sub,6,16,{f:'s'});if(o.list.some(x=>x.a.express)){const w=tw('Express-Apotheke','s');expBolt(W-14-w,19,false);txt('Express-Apotheke',W-8,16,{f:'s',a:'right'});}return 26;},
-  items:o.list.map(x=>({label:x.a.n,bolt:!!x.a.express,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>o.onPick(x.a,x.i,x.km)}))});}
+  /* Blitz-Apotheken (Express-Service: sofort bearbeitet, direkt abholbereit) zuerst und hervorgehoben */
+  items:o.list.slice().sort((p,q)=>(q.a.express?1:0)-(p.a.express?1:0)||p.km-q.km).map(x=>({label:x.a.n,bolt:!!x.a.express,hl:!!x.a.express,badge:x.a.express&&!x.a.off?{t:'EXPRESS',c:'#f4f20e',dark:true}:null,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:(x.a.express?'sofort abholbereit · ':'')+x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>o.onPick(x.a,x.i,x.km)}))});}
 
 /* ---------- Bestand ---------- */
 function bestandStart(){return apoPicker({title:'BESTAND',onPick:(a,i)=>push(bestandList(i))});}
@@ -3302,7 +3304,7 @@ function bluetenInfo(ai,i){const s=prods(ai)[i];return{zoom:false,zk:0,zt:0,foc:
     {const k=clamp((NOW-this.zt)/260,0,1);this.zk=this.zoom?k:1-k;}
     const r0=p?[(W-84)/2,20,84]:[8,22,86],big=Math.min(W-12,H-(H>=150?36:22)),r1=[(W-big)/2,16,big],e=this.zk*this.zk*(3-2*this.zk),
       bx=r0[0]+(r1[0]-r0[0])*e,by=r0[1]+(r1[1]-r0[1])*e,bs=r0[2]+(r1[2]-r0[2])*e;
-    if(this.zk>0.02){if(this.zk>0.6)keygenBack(s.n,s.x||s.pn||'',t);nugBox(s,bx,by,bs,t,this.zk>0.6);return;}
+    if(this.zk>0.02){if(this.zk>0.6)keygenBack(s.n,s.x||s.pn||'',t,s.brand||brandOf(s.pn,s.n));nugBox(s,bx,by,bs,t,this.zk>0.6);return;}
     let x,y,tw2;if(p){const sz=84;nugBox(s,(W-sz)/2,20,sz,t);x=8;y=20+sz+10;tw2=W-16;}else{const sz=86;nugBox(s,8,22,sz,t);x=104;y=22;tw2=W-x-8;}
     if(this.foc){const [fx,fy,fs]=r0,k=7,o=3+Math.floor(t/250)%2,x0=fx-o,y0=fy-o,x1=fx+fs+o-1,y1=fy+fs+o-1;
       box(x0,y0,k,1);box(x0,y0,1,k);box(x1-k+1,y0,k,1);box(x1,y0,1,k);box(x0,y1,k,1);box(x0,y1-k+1,1,k);box(x1-k+1,y1,k,1);box(x1,y1-k+1,1,k);}
@@ -3727,7 +3729,11 @@ function nugBox(p,x,y,s,t,noFrame){const cv=nugRender(p,t);if(!cv){thumb(p,x,y,s
   if(noFrame)return;cg.save();cg.strokeStyle='rgba(226,236,232,.7)';cg.lineWidth=1;cg.strokeRect(Math.round(x)+0.5,Math.round(y)+0.5,s-1,s-1);cg.restore();}
 
 /* Keygen-Hintergrund (Demoszene): Sternenfeld + Sinus-Scroller mit dem Sortennamen hinter der großen Blüte */
-function keygenBack(name,sub,t){const rnd=nugSeed('stars');
+function brandOf(pn,cult){if(!pn)return'';const T=String(pn).split(/\s+/),r=T.findIndex(w=>/^\d+([.,]\d+)?\/\d+/.test(w)||/^\d+:\d+$/.test(w));
+  const cw=String(cult||'').toLowerCase().split(/\s+/);let b;
+  if(r>0)b=T.slice(0,r);else if(r===0){b=[];for(const w of T.slice(1)){if(cw.includes(w.toLowerCase())||/^[A-Z0-9-]{2,4}$/.test(w)&&b.length)break;b.push(w);}}else b=T.slice(0,1);
+  return b.join(' ').replace(/[-–]+$/,'').trim();}
+function keygenBack(name,sub,t,brand){const rnd=nugSeed('stars');
   for(let i=0;i<46;i++){const sp=0.02+rnd()*0.07,x=((rnd()*W-t*sp)%W+W)%W,y=14+rnd()*(H-16),b=sp>0.06?0:sp>0.04?0.5:0.75;if(b)tone(Math.round(x),Math.round(y),1,1,b);else box(Math.round(x),Math.round(y),2,1);}
   const PX=window.ptxt?(c,x,y,sz,tn)=>ptxt(c,x,y,{size:sz,raw:1,tone:tn}):(c,x,y,sz,tn)=>txt(c,x,y,{f:'l',raw:1,tone:tn});
   const big=H<150?14:18,msg=('   '+name+'   ***   '+(sub||'')+'   ***   ').toUpperCase();
@@ -3736,7 +3742,7 @@ function keygenBack(name,sub,t){const rnd=nugSeed('stars');
   for(let i=0;i<msg.length*2;i++){const x=i*cw-off;if(x<-cw||x>W)continue;const ch=msg[i%msg.length];if(ch===' ')continue;
     const y=H/2-big/2+Math.sin(i*0.45+t/260)*(H*0.26);PX(ch,Math.round(x),Math.round(y),big,0);}
   // kleiner Gegen-Scroller unten
-  const sm=H<150?6:7,m2=('mary_jane.exe  ::  '+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
+  const sm=H<150?6:7,m2=('mary_jane.exe  ::  '+(brand?brand+'  ::  ':'')+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
   const tot2=m2.length*cw2,o2=tot2-(t*0.04)%tot2;for(let i=0;i<m2.length*3;i++){const x=i*cw2-o2;if(x<-cw2||x>W)continue;const ch=m2[i%m2.length];if(ch!==' ')PX(ch,Math.round(x),H-12+Math.round(Math.sin(i*0.8+t/200)*2),sm,0.45);}}
 
 /* ================= FARBIGE ICONS (Farb-Skins) + Effekte ================= */
