@@ -10,7 +10,7 @@ import { MaryNowSession, pharmacyList } from './marynow.js';
 import { FIELDS } from './questionnaire.js';
 import { getAccount, publicAccount, removeAccount, sessionFor } from './accounts.js';
 import { startPairing, pairLogin, pairRegisterStart, pairRegisterVerify, PAIR_PAGE } from './pairing.js';
-import { getOrder, isSigned, sleekshopReady } from './sleekshop.js';
+import { getOrder, isSigned, sleekshopReady, pharmacyType } from './sleekshop.js';
 import { checkBfarm, newOnMarket } from './bfarm.js';
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -63,8 +63,14 @@ async function findPharmacies(plz) {
   let geo = { lat: null, lon: null };
   try { const h = await s.searchAddress(plz + ' Deutschland'); if (Array.isArray(h) && h[0]) geo = { lat: parseFloat(h[0].lat), lon: parseFloat(h[0].lon) }; } catch { /* ohne Koordinaten weiter */ }
   const list = pharmacyList(await s.pharmacies({ zip: plz, lat: geo.lat, lon: geo.lon }));
-  list.forEach(ph => phCache.set(String(ph.id), ph));
-  return list;
+  // nur mary.now-Apotheken (keine Cannaleo/CannaFlow) – Typ aus Sleekshop, 24 h zwischengespeichert
+  const out = [];
+  for (const ph of list) {
+    let type = 'unbekannt';
+    try { type = await pharmacyType(ph.id); } catch (e) { log('Apotheken-Typ nicht lesbar', ph.id, e.message); }
+    if (type === 'marynow') { phCache.set(String(ph.id), ph); out.push(ph); }
+  }
+  return out;
 }
 const publicPharmacy = ph => ({ id: ph.id, name: ph.name, street: ph.street, zip: ph.zip, city: ph.city, distance: ph.distance ?? null,
   isOpen: ph.isOpen ?? null, openingToday: ph.openingToday || null, pickup: ph.pickup !== false, express: !!ph.express, fastService: !!ph.fastService, premium: !!ph.premium });

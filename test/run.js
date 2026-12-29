@@ -28,7 +28,7 @@ const round = x => Math.round(x * 100) / 100;
 let n = 0; const t = async (name, fn) => { await fn(); n++; console.log('✓', name); };
 
 await t('Health', async () => { const r = await j('/health'); assert.equal(r.body.dryRun, true); assert.equal(r.body.code, 'NOW'); });
-await t('Apotheken per PLZ', async () => { const r = await j('/api/pharmacies?plz=22765'); assert.equal(r.body.pharmacies[0].id, 62); });
+await t('Apotheken per PLZ – nur mary.now-Apotheken (HafenCity = CannaFlow fällt raus)', async () => { const r = await j('/api/pharmacies?plz=22765'); assert.equal(r.body.pharmacies[0].id, 62); assert.ok(!r.body.pharmacies.some(p => p.id === 340)); assert.equal(r.body.pharmacies.length, 2); });
 await t('Bestand mit Schrittgröße pro Sorte', async () => {
   const r = await j('/api/pharmacies/62/stock');
   assert.equal(r.body.products.find(p => p.id === 2577).step, 3); assert.equal(r.body.products.find(p => p.id === 2600).step, 5);
@@ -82,6 +82,10 @@ await t('CODE schon im Warenkorb (422) → trotzdem weiter', async () => {
   for (const ss of mock.state.sessions.values()) ss.coupon = true;
   const r = await post('/api/requests', sample); mock.state.strictCoupon = false;
   assert.equal(r.status, 201, JSON.stringify(r.body));
+});
+await t('CannaFlow-Apotheke (HafenCity) → abgelehnt', async () => {
+  const b = clone(sample); b.pharmacyId = 340;
+  const r = await post('/api/requests', b); assert.equal(r.status, 422); assert.equal(r.body.step, 'pharmacy'); assert.match(r.body.error, /mary.now-Apotheke/);
 });
 await t('Ausschlusskriterium → Meldung der Website', async () => {
   const b = clone(sample); b.answers.f20 = 'Ja';

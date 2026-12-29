@@ -15,7 +15,7 @@
 import { MaryNowSession, pharmacyList } from './marynow.js';
 import { config } from './config.js';
 import { ageFromDob } from './rules.js';
-import { getOrder, sleekshopReady } from './sleekshop.js';
+import { getOrder, sleekshopReady, pharmacyType } from './sleekshop.js';
 
 // Fehlercodes des mary.now-Servers → Text fürs Gerät (gleiche Texte wie auf der Website)
 export const SITE_ERRORS = {
@@ -77,6 +77,8 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
     const ph = list.find(p => String(p.id) === String(req.pharmacyId));
     if (!ph) throw new FlowError('pharmacy', 'Die gewählte Apotheke wird für diese Adresse nicht angezeigt.', { available: list.map(p => ({ id: p.id, name: p.name })) });
     if (ph.pickup === false) throw new FlowError('pharmacy', 'Diese Apotheke bietet keine Abholung an.');
+    let type = 'unbekannt'; try { type = await pharmacyType(ph.id, fetchImpl); } catch { /* unten abgelehnt */ }
+    if (type !== 'marynow') throw new FlowError('pharmacy', 'Über das Gerät geht nur eine mary.now-Apotheke.');
     return ph;
   });
 
