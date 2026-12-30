@@ -2567,6 +2567,7 @@ const PALS={std:{n:'Schwarz (Standard)',ink:[226,236,232],glow:'rgba(190,255,225
   subsero:{n:'Subsero-Gelb',ink:[244,238,20],glow:'rgba(244,230,20,.55)'},uv:{n:'Ultraviolett',ink:[176,96,255],glow:'rgba(150,70,255,.6)'},flash:{n:'Flacker-Modus',ink:[255,255,255],glow:'rgba(255,255,255,.5)'}};
 function palApply(){if(PAD)return;const P0=PALS[st.pal]||PALS.std,S=SKINS.aes;let ink=P0.ink,glow=P0.glow;
   if(st.pal==='flash'){const k=Math.floor(NOW/140),h=(k*137)%360,c=hsl2rgb(h,1,0.6);ink=c;glow=`rgba(${c[0]},${c[1]},${c[2]},.6)`;}
+  S.invBg=null;if(st.inv){S.invBg=ink;ink=[10,10,10];glow=null;}
   S.ink=ink;S.acc=ink;S.glow=glow;}
 function hsl2rgb(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))));};return[f(0),f(8),f(4)];}
 function present(){palApply();const PW=W*RS,PH=H*RS,id=g.getImageData(0,0,PW,PH),d=id.data,S=SK();const rot=st.orient==='port'&&LAND;
@@ -2582,8 +2583,8 @@ function present(){palApply();const PW=W*RS,PH=H*RS,id=g.getImageData(0,0,PW,PH)
     else{c=ik;a=1-r/255;}
     d[i]=c[0];d[i+1]=c[1];d[i+2]=c[2];d[i+3]=a*255;if(gd){if(acc)gd[i+3]=0;else{gd[i]=c[0];gd[i+1]=c[1];gd[i+2]=c[2];gd[i+3]=a*255;}}}
   const tc=LAND?tmpC:tmpPC;(LAND?tmpX:tmpPX).putImageData(id,0,0);
-  out.setTransform(1,0,0,1,0,0);BGFX[SK().bg](out,lcd.width,lcd.height,NOW);
-  if(rot)out.setTransform(0,1,-1,0,LH*RS,0);out.drawImage(LAND?ugL:ugP,0,0);if(gd){const G=GLOW[PW+'x'+PH];G.x.putImageData(G.id,0,0);out.shadowColor=S.glow;out.shadowBlur=9;out.drawImage(G.cv,0,0);out.drawImage(LAND?ovL:ovP,0,0);out.shadowBlur=0;out.shadowColor='transparent';}out.drawImage(tc,0,0);out.drawImage(LAND?ovL:ovP,0,0);out.setTransform(1,0,0,1,0,0);}
+  out.setTransform(1,0,0,1,0,0);if(S.invBg){out.fillStyle='rgb('+S.invBg.join(',')+')';out.fillRect(0,0,lcd.width,lcd.height);}else BGFX[SK().bg](out,lcd.width,lcd.height,NOW);
+  if(rot)out.setTransform(0,1,-1,0,LH*RS,0);if(!S.invBg)out.drawImage(LAND?ugL:ugP,0,0);if(gd){const G=GLOW[PW+'x'+PH];G.x.putImageData(G.id,0,0);out.shadowColor=S.glow;out.shadowBlur=9;out.drawImage(G.cv,0,0);out.drawImage(LAND?ovL:ovP,0,0);out.shadowBlur=0;out.shadowColor='transparent';}out.drawImage(tc,0,0);out.drawImage(LAND?ovL:ovP,0,0);out.setTransform(1,0,0,1,0,0);}
 function applyView(){if(PAD)st.orient='land';const p=st.orient==='port';lcd.width=(p?LH:320)*RS;lcd.height=(p?320:LH)*RS;document.body.classList.toggle('port',p);document.body.classList.toggle('vivid',vivid());document.body.dataset.skin=st.skin;Object.assign(F,SK().line?F_MONO:SK().font==='sega'?F_SEGA:F_INTER);
   STACK.forEach(s=>{s._l=null;});if(window.fit)fit();}
 
@@ -2773,7 +2774,7 @@ function listScreen(o){
         if(LS==='terminal'){txt(sel?'>':' ',x,y+1);x+=10;}
         if(LS==='rpg')x+=8;
         if(LS==='pill'||LS==='skew')x+=8;
-        if(it.kind==='check'){frame(x,y+3,9,9,on);if(it.val)box(x+2,y+5,5,5,on);x+=13;}
+        if(it.kind==='check'){const co=SK().line?false:on;frame(x,y+3,9,9,co);if(it.val)box(x+2,y+5,5,5,co);x+=13;}
         if(it.kind==='radio'){circle(x+4.5,y+7.5,4.5,false,on);if(it.val)circle(x+4.5,y+7.5,2.2,true,on);x+=13;}
         if(it.icon&&SK().icons!=='none'){it.icon(x,y,on);x+=it.iw||14;}
         if(it.hl){cg.fillStyle='rgba(244,242,14,.9)';cg.fillRect(0,Math.round(y+2),2,Math.round(rh-gap-4));}
@@ -3042,7 +3043,7 @@ const EN={
 'drücken = weiter':'press = next','drücken = OK':'press = OK','drücken = zurück':'press = back','lang drücken = zurück':'long press = back',
 'Deine Anfrage wurde zur ärztlichen Prüfung übermittelt.':'Your request has been sent for medical review.','Alle Infos kommen per E-Mail an':'All details will be sent by e-mail to','ärztliche Prüfung':'medical review',
 'IN PRÜFUNG':'IN REVIEW','GEPRÜFT':'REVIEWED','ABGEHOLT':'PICKED UP','NICHT ABGEHOLT':'NOT PICKED UP',
-'In Prüfung':'In review','Farben':'Colours','Schwarz (Standard)':'Black (default)','Flipper-Orange':'Pinball orange','Cyberpunk-Neongrün':'Cyberpunk neon green','Powerade-Blau':'Powerade blue','Subsero-Gelb':'Subsero yellow','Ultraviolett':'Ultraviolet','Flacker-Modus':'Flicker mode','Flacker-Modus an':'Flicker mode on','Visualizer':'Visualizer','Musik an':'Music on','Musik aus':'Music off','Lautstärke ist aus':'Volume is off','Lautstärke ist aus – unter Einstellungen einschalten':'Volume is off – turn it on in settings','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
+'In Prüfung':'In review','Farben':'Colours','Farben invertieren':'Invert colours','Schwarz (Standard)':'Black (default)','Flipper-Orange':'Pinball orange','Cyberpunk-Neongrün':'Cyberpunk neon green','Powerade-Blau':'Powerade blue','Subsero-Gelb':'Subsero yellow','Ultraviolett':'Ultraviolet','Flacker-Modus':'Flicker mode','Flacker-Modus an':'Flicker mode on','Visualizer':'Visualizer','Musik an':'Music on','Musik aus':'Music off','Lautstärke ist aus':'Volume is off','Lautstärke ist aus – unter Einstellungen einschalten':'Volume is off – turn it on in settings','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
 'Meine Bestellungen sind erst nach dem Koppeln sichtbar.':'My orders are only visible after pairing.','THC · Bestand':'THC · stock',
 'Gekoppelt mit':'Paired with','Entkoppeln':'Unpair','Gerät wirklich entkoppeln? Gespeicherte Daten werden gelöscht.':'Really unpair the device? Saved data will be deleted.','Entkoppelt':'Unpaired',
 'Kopplung simulieren':'Simulate pairing','QR auf mary.now scannen und Code bestätigen.':'Scan the QR on mary.now and confirm the code.','Daten sind auf dem Gerät gespeichert.':'Data is stored on the device.',
@@ -3399,7 +3400,8 @@ function volScreen(){return sliderScreen('LAUTSTÄRKE',()=>st.vol,v=>{st.vol=v;b
 function displayScreen(){return listScreen({title:'ANZEIGE',items:()=>[
   {label:'Querformat',kind:'radio',val:st.orient!=='port',on:()=>{st.orient='land';save();applyView();}},
   {label:'Hochformat',kind:'radio',val:st.orient==='port',on:()=>{st.orient='port';save();applyView();}},
-  {label:'Farben',right:()=>(PALS[st.pal]||PALS.std).n,on:()=>push(palScreen())}]});}
+  {label:'Farben',right:()=>(PALS[st.pal]||PALS.std).n,on:()=>push(palScreen())},
+  {label:'Farben invertieren',kind:'check',val:!!st.inv,on:()=>{st.inv=!st.inv;save();}}]});}
 function palScreen(){return listScreen({title:'FARBEN',items:()=>Object.keys(PALS).map(k=>({label:PALS[k].n,kind:'radio',val:(st.pal||'std')===k,
   on:()=>{if(k==='flash'&&st.pal!=='flash'){push(yesNo({title:'FLACKER-MODUS',y0:24,q:'Achtung: schnell wechselnde, flackernde Farben. Das kann bei Lichtempfindlichkeit oder Epilepsie Anfälle auslösen. Wirklich einschalten?',sel:1,
       on:y=>{pop();if(y){st.pal='flash';save();toast('Flacker-Modus an',1500);}}}));return;}st.pal=k;save();}}))});}
