@@ -39,7 +39,7 @@ const cleanObj = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) 
 
 // account: { session, user } aus accounts.sessionFor() – nötig für Zahlung vor Ort
 export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetch, dryRun = config.dryRun, account = null } = {}) {
-  if (!account) throw new FlowError('pairing', 'Gerät ist nicht mit einem mary.now-Konto gekoppelt. Zahlung vor Ort geht nur mit Konto.');
+  if (!account) throw new FlowError('pairing', 'Gerät ist nicht gekoppelt. Zahlung vor Ort geht nur mit gekoppeltem Konto.');
   const s = account.session;
   const step = async (name, fn) => {
     try { return await fn(); } catch (e) {
@@ -47,7 +47,7 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
       const code = e.data && e.data.error;
       const detail = e.data ? (e.data.message || e.data.error || JSON.stringify(e.data)).toString().slice(0, 160) : '';
       const msg = name === 'coupon'
-        ? `mary.now hat den CODE ${config.checkoutCode} abgelehnt${detail ? ' (' + detail + ')' : ''}.`
+        ? `Die Kasse hat den CODE ${config.checkoutCode} abgelehnt${detail ? ' (' + detail + ')' : ''}.`
         : (SITE_ERRORS[code] || (detail ? `${e.message} – ${detail}` : e.message));
       console.log('[mary.now]', name, e.status, JSON.stringify(e.data || null).slice(0, 500));
       throw new FlowError(name, msg, { siteError: code || null, fields: (e.data && e.data.fields) || [], trace: s.trace });
@@ -119,7 +119,7 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
     try { await s.coupon(config.checkoutCode); } catch { /* schon drin */ }
     state = await s.me().catch(() => state);
     if (state && state.canPayOnSite === false)
-      throw new FlowError('checkoutState', `Zahlung vor Ort ist laut mary.now gerade nicht möglich (${kasse(state)}).`);
+      throw new FlowError('checkoutState', `Zahlung vor Ort ist gerade nicht möglich (${kasse(state)}).`);
   }
   const checkoutPayload = {
     firstname: p.firstname, lastname: p.lastname, email: p.email, phone: p.phone, birthday: p.dob,
