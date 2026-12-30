@@ -132,8 +132,8 @@ kbd{background:#24282c;border:1px solid #3a3f44;border-bottom-width:2px;border-r
  <div id="keys">Drehrad: Maus ziehen/Mausrad/<kbd>←</kbd><kbd>→</kbd> · drücken: Klick/<kbd>Enter</kbd>/<kbd>Leertaste</kbd> (gedrückt halten = halten) · lang drücken/zurück: <kbd>Esc</kbd> · Doppeldruck: Doppelklick · Texte: direkt tippen</div>
 </div>
 <div id="portal"><div id="phone">
- <h2>mary jane · Setup</h2>
- <div class="url">http://192.168.4.1 · WLAN „maryjane-setup“</div>
+ <h2>m-jane · Setup</h2>
+ <div class="url">http://192.168.4.1 · WLAN „m-jane-setup“</div>
  <div style="font-size:13px;color:#444">Gerät koppeln und WLAN einrichten. Die Daten werden auf dem Gerät gespeichert.</div>
  <div class="row"><div style="flex:1"><label>Vorname</label><input id="p_vn" maxlength="30"></div><div style="flex:1"><label>Nachname</label><input id="p_nn" maxlength="30"></div></div>
  <label>Geburtsdatum</label><input id="p_dob" type="date">
@@ -3053,7 +3053,7 @@ const EN={
 'drehen = Zeichen · drücken = setzen':'turn = character · press = set','2× drücken = löschen · lang = fertig':'press 2× = delete · long = done','(alles löschen + lang = zurück)':'(delete all + long = back)',
 'drehen = ändern · drücken = fertig':'turn = change · press = done','Ungültiges Datum':'Invalid date',
 'Kontakt: info@mary.now':'Contact: info@mary.now','Kontakt: support@mary.now · www.mary.now':'Contact: support@mary.now · www.mary.now',
-'mary jane ist ein nicht-kommerzielles Projekt von mary.now. Ob ein Rezept ausgestellt wird, entscheidet allein die ärztliche Prüfung.':'mary jane is a non-commercial project by mary.now. Whether a prescription is issued is decided solely by the medical review.',
+'m-jane ist ein nicht-kommerzielles Projekt von mary.now. Ob ein Rezept ausgestellt wird, entscheidet allein die ärztliche Prüfung.':'m-jane is a non-commercial project by mary.now. Whether a prescription is issued is decided solely by the medical review.',
 'Vertreten durch den Geschäftsführer: Lennart Nagel':'Represented by the managing director: Lennart Nagel','Registereintrag: Handelsregister, Amtsgericht Hamburg, HRB 168244':'Register entry: commercial register, Hamburg local court, HRB 168244',
 'Verantwortlich nach § 18 Abs. 2 MStV: Lennart Nagel, Anschrift wie oben':'Responsible under § 18 (2) MStV: Lennart Nagel, address as above',
 'Datenschutzerklärung (Kurzfassung)':'Privacy policy (short version)','Datenschutz als QR-Code':'Privacy policy as QR code','▣ QR-Code anzeigen':'▣ Show QR code',
@@ -3113,7 +3113,7 @@ function TR0(s){if(st.lang!=='en'||s==null)return s;s=String(s);if(s in EN)retur
   let o=s;for(const[a,b]of EN_FRAG)if(o.includes(a))o=o.split(a).join(b);return o;}
 
 /* DOM-Texte (Handy-Portal, Tasten unter dem Gerät) */
-const DOM_TR=[['#phone h2','mary jane · Setup','mary jane · setup'],['#phone .url','http://192.168.4.1 · WLAN „maryjane-setup“','http://192.168.4.1 · WiFi “maryjane-setup”'],
+const DOM_TR=[['#phone h2','m-jane · Setup','m-jane · setup'],['#phone .url','http://192.168.4.1 · WLAN „m-jane-setup“','http://192.168.4.1 · WiFi “m-jane-setup”'],
   ['#phone > div:nth-of-type(2)','Gerät koppeln und WLAN einrichten. Die Daten werden auf dem Gerät gespeichert.','Pair the device and set up WiFi. The data is stored on the device.'],
   ['#p_ok','Speichern & koppeln','Save & pair'],['#p_x','Schließen','Close']];
 const DOM_LBL={'Vorname':'First name','Nachname':'Last name','Geburtsdatum':'Date of birth','E-Mail':'E-mail','Telefon':'Phone','WLAN-Name (z. B. iPhone-Hotspot)':'WiFi name (e.g. iPhone hotspot)','WLAN-Passwort':'WiFi password'};
@@ -3139,11 +3139,11 @@ function bolt3d(cx,cy,sc,a,o){o=o||{};const n=BOLT.length,dz=o.depth||0.2,c=Math
   grd.addColorStop(0,toneStyle(t1));grd.addColorStop(0.5,toneStyle(t2));grd.addColorStop(1,toneStyle(t1));
   g.beginPath();cap.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle=grd;g.fill();g.strokeStyle=o.inv?'#fff':'#000';g.lineWidth=1.5;g.stroke();}
 
-/* Chrom-Schriftzug „mary jane“ */
+/* Chrom-Schriftzug „m-jane“ */
 function logo(x,y,size,o){o=o||{};g.font=size+'px "Racing Sans One",Impact,sans-serif';g.textAlign=o.a||'left';g.textBaseline='alphabetic';
   const grd=g.createLinearGradient(0,y-size*0.8,0,y+size*0.1);grd.addColorStop(0,toneStyle(0.98));grd.addColorStop(0.45,toneStyle(0.62));grd.addColorStop(0.5,toneStyle(0.12));grd.addColorStop(0.75,toneStyle(0.55));grd.addColorStop(1,toneStyle(0.9));
-  g.lineJoin='round';g.lineWidth=Math.max(2,size/12);g.strokeStyle='#000';g.strokeText('mary jane',x+1,y+1);g.strokeText('mary jane',x,y);g.fillStyle=grd;g.fillText('mary jane',x,y);
-  if(o.shine){const w=g.measureText('mary jane').width;const sx=(NOW/6)%(w*3)-w;g.save();g.beginPath();g.rect(o.a==='center'?x-w/2:x,y-size,w,size*1.2);g.clip();
+  g.lineJoin='round';g.lineWidth=Math.max(2,size/12);g.strokeStyle='#000';g.strokeText('m-jane',x+1,y+1);g.strokeText('m-jane',x,y);g.fillStyle=grd;g.fillText('m-jane',x,y);
+  if(o.shine){const w=g.measureText('m-jane').width;const sx=(NOW/6)%(w*3)-w;g.save();g.beginPath();g.rect(o.a==='center'?x-w/2:x,y-size,w,size*1.2);g.clip();
     g.globalCompositeOperation='source-atop';box(sx+(o.a==='center'?x-w/2:x),y-size,4,size*1.2,true);g.restore();g.globalCompositeOperation='source-over';}}
 
 /* Startbildschirm im Aesthetic-Skin: Sterne, geladener Blitz, gut lesbarer Schriftzug */
@@ -3191,7 +3191,7 @@ function aesStart(t,p){
     for(let q=1;q<=4;q++){const f=q/4,off=(q%2?1:-1)*Ln*0.22;cg.lineTo(xa+Math.cos(dir)*Ln*f+Math.cos(dir+1.57)*off,ya+Math.sin(dir)*Ln*f+Math.sin(dir+1.57)*off);}
     cg.stroke();}cg.restore();}
   /* Schriftzug: Slot-Machine-Entschlüsselung, dann kurzer Glitch */
-  const word='mary jane',lx2=p?W/2:122,ly2=p?212:Math.round(H/2-5),fs=p?30:38,dec=clamp((e-1.1)/0.8,0,1);
+  const word='m-jane',lx2=p?W/2:122,ly2=p?212:Math.round(H/2-5),fs=p?30:38,dec=clamp((e-1.1)/0.8,0,1);
   if(e>1.0){let shown='';for(let k=0;k<word.length;k++){const lock=dec*word.length>k+((k*7)%3)*0.25;shown+=(lock||word[k]===' ')?word[k]:ASC.GL[Math.floor((k*31+t/35)%ASC.GL.length)];}
     const done=dec>=1;g.save();g.font=(done?fs+'px "Racing Sans One",Impact,sans-serif':Math.round(fs*0.78)+'px "JetBrains Mono",monospace');g.textAlign=p?'center':'left';g.textBaseline='alphabetic';try{g.letterSpacing='1.5px';}catch(err){}
     const gl=done&&e<2.15&&Math.floor(e*30)%3===0;g.fillStyle='#000';
@@ -3209,7 +3209,7 @@ function startScreen(){return{long(){},
     const fl=Math.sin(t/900)*4,cyM=Math.round(H/2);
     bolt3d(64,cyM-12+fl,54,t/1100,{depth:0.24});
     cg.save();cg.font='34px "Racing Sans One",Impact,sans-serif';cg.textBaseline='alphabetic';cg.shadowColor='rgba(0,0,0,.45)';cg.shadowBlur=10;cg.shadowOffsetY=3;
-    const lg=cg.createLinearGradient(0,cyM-24,0,cyM+6);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'#e6dcff');cg.fillStyle=lg;cg.fillText('mary jane',112,cyM+4+fl*0.4);
+    const lg=cg.createLinearGradient(0,cyM-24,0,cyM+6);lg.addColorStop(0,'#ffffff');lg.addColorStop(1,'#e6dcff');cg.fillStyle=lg;cg.fillText('m-jane',112,cyM+4+fl*0.4);
     cg.shadowBlur=0;cg.shadowOffsetY=0;cg.font='500 12px Inter';cg.fillStyle='rgba(255,255,255,.85)';cg.fillText(TR('Apotheken-Finder'),116,cyM+22+fl*0.4);
     const s=TR('DRÜCKEN ZUM START');cg.font='600 9px Inter';const w=cg.measureText(s).width+28,bx=W/2-w/2,by=H-42,pu=0.5+0.5*Math.sin(t/500);
     cg.fillStyle='rgba(255,255,255,'+(0.14+0.12*pu)+')';cg.strokeStyle='rgba(255,255,255,'+(0.45+0.35*pu)+')';cg.lineWidth=1;cg.beginPath();cg.roundRect(bx,by,w,20,10);cg.fill();cg.stroke();
@@ -3236,7 +3236,7 @@ function mainMenu(){return{sel:0,pos:0,bump:0,rip:0,t0:0,enter(){this.t0=NOW;},r
     if(it.k==='rezept')startRezept();if(it.k==='bestand')push(bestandStart());if(it.k==='orders')push(ordersScreen());if(it.k==='neu')push(neuScreen());if(it.k==='set')push(settingsMenu());},
   long(){SND.back();pop();},
   draw(t){const its=this.items(),n=its.length;
-    if(SK().line){hdr('mary_jane');const p=P(),SH=!p&&H<150,it=its[this.sel],cy=p?118:(SH?44:66),b=Math.min(1,(NOW-this.bump)/450);
+    if(SK().line){hdr('m-jane');const p=P(),SH=!p&&H<150,it=its[this.sel],cy=p?118:(SH?44:66),b=Math.min(1,(NOW-this.bump)/450);
       const s=p?24:(SH?15:20),bx=p?40:(SH?25:34);for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=W/2+sx*bx,y=cy+sy*bx*0.9;line(x,y,x-sx*7,y,1);line(x,y,x,y-sy*7,1);}
       if(it.k==='neu'&&window.newBadge)newBadge(W/2,cy,p?30:(SH?19:26),t);else lineIco(it.m,W/2,cy,s*(0.9+0.1*Math.sin(t/700)),b);
       const lab='[ '+it.n.toLowerCase()+' ]',lf='m';txt(lab,W/2,p?182:(SH?71:110),{f:lf,a:'center'});
@@ -3246,7 +3246,7 @@ function mainMenu(){return{sel:0,pos:0,bump:0,rip:0,t0:0,enter(){this.t0=NOW;},r
       txt(String(this.sel+1).padStart(2,'0')+' / '+String(n).padStart(2,'0'),W/2,p?H-16:H-12,{f:'s',a:'center',tone:0.45});
       if(!p){txt('‹',14,cy-12,{f:'l',a:'center',tone:0.3});txt('›',W-14,cy-12,{f:'l',a:'center',tone:0.3});}return;}
     const lay=SK().menu||'carousel';if(MENU_DRAW[lay]){MENU_DRAW[lay](this,t);return;}
-    hdr('mary jane');
+    hdr('m-jane');
     let d=this.sel-this.pos;if(d>n/2)d-=n;if(d<-n/2)d+=n;this.pos+=d*0.2;if(Math.abs(d)<0.002)this.pos=this.sel;this.pos=(this.pos+n)%n;
     const p=P(),cy=p?120:76,sp=p?62:100,big=p?40:38,small=p?20:22;
     // Bühne
@@ -3405,7 +3405,7 @@ function displayScreen(){return listScreen({title:'ANZEIGE',items:()=>[
 function palScreen(){return listScreen({title:'FARBEN',items:()=>Object.keys(PALS).map(k=>({label:PALS[k].n,kind:'radio',val:(st.pal||'std')===k,
   on:()=>{if(k==='flash'&&st.pal!=='flash'){push(yesNo({title:'FLACKER-MODUS',y0:24,q:'Achtung: schnell wechselnde, flackernde Farben. Das kann bei Lichtempfindlichkeit oder Epilepsie Anfälle auslösen. Wirklich einschalten?',sel:1,
       on:y=>{pop();if(y){st.pal='flash';save();toast('Flacker-Modus an',1500);}}}));return;}st.pal=k;save();}}))});}
-function aboutScreen(){return textScreen({title:'ÜBER',f:'m',paras:['mary.now – Apotheken-Finder','mary jane ist ein nicht-kommerzielles Projekt von mary.now. Ob ein Rezept ausgestellt wird, entscheidet allein die ärztliche Prüfung.',
+function aboutScreen(){return textScreen({title:'ÜBER',f:'m',paras:['mary.now – Apotheken-Finder','m-jane ist ein nicht-kommerzielles Projekt von mary.now. Ob ein Rezept ausgestellt wird, entscheidet allein die ärztliche Prüfung.',
   'Kontakt: support@mary.now · www.mary.now','Firmware '+FW+' · Gerät: '+DEVN+(DEV==='miyoo'?' · 512 MB RAM · Akku ':DEV==='r36u'?' · 1 GB RAM · Akku ':' · freier Speicher 7,6 MB PSRAM · Akku ')+battPct()+' %']});}
 
 /* ---------- Koppeln ---------- */
@@ -3422,7 +3422,7 @@ function pairScreen(){if(st.paired)return listScreen({title:'KOPPELN',top:()=>{c
       wrap('QR auf mary.now scannen und Code bestätigen.',150,'m').forEach((l,i)=>txt(l,164,64+i*14));
       ['Kopplung simulieren','Handy-Portal (WLAN)'].forEach((l,i)=>{const y=128+i*18,on=this.sel===i;if(on)abox(162,y,154,16);else frame(162,y,154,16);txt(l,239,y+1,{a:'center',white:on});});}};}
 /* WLAN-Setup-Portal */
-function openPortal(){push({draw(t){hdr('SETUP-PORTAL');const p=P(),qx=p?(W-120)/2:8,tx=p?10:138,ty=p?150:22;qrDraw('WIFI:T:nopass;S:maryjane-setup;;',qx,20,120);txt('1. Mit WLAN verbinden:',tx,ty,{f:'s'});txt('maryjane-setup',tx,ty+10);
+function openPortal(){push({draw(t){hdr('SETUP-PORTAL');const p=P(),qx=p?(W-120)/2:8,tx=p?10:138,ty=p?150:22;qrDraw('WIFI:T:nopass;S:m-jane-setup;;',qx,20,120);txt('1. Mit WLAN verbinden:',tx,ty,{f:'s'});txt('m-jane-setup',tx,ty+10);
     txt('2. Im Browser öffnen:',tx,ty+34,{f:'s'});txt('192.168.4.1',tx,ty+44);txt('3. Daten eintragen',tx,ty+68,{f:'s'});
     for(let i=0;i<3;i++){const ph=((t/900)+i/3)%1;g.beginPath();g.arc(300,140,4+ph*18,-Math.PI*0.8,-Math.PI*0.2);g.strokeStyle='#000';g.lineWidth=1;g.stroke();}box(298,138,4,4);
     txt('Portal aktiv · lang = Ende',p?10:138,H-14,{f:'s'});},long(){SND.back();closePortal();pop();}});
@@ -3770,7 +3770,7 @@ function keygenBack(name,sub,t,brand){const rnd=nugSeed('stars');
   for(let i=0;i<msg.length*2;i++){const x=i*cw-off;if(x<-cw||x>W)continue;const ch=msg[i%msg.length];if(ch===' ')continue;
     const y=H/2-big/2+Math.sin(i*0.45+t/260)*(H*0.26);PX(ch,Math.round(x),Math.round(y),big,0);}
   // kleiner Gegen-Scroller unten
-  const sm=H<150?6:7,m2=('mary_jane.exe  ::  '+(brand?brand+'  ::  ':'')+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
+  const sm=H<150?6:7,m2=('m-jane  ::  '+(brand?brand+'  ::  ':'')+name+'  ::  ').toUpperCase();g.save();g.font=window.PXF?PXF(sm):F.s;const cw2=g.measureText('M').width+1;g.restore();
   const tot2=m2.length*cw2,o2=tot2-(t*0.04)%tot2;for(let i=0;i<m2.length*3;i++){const x=i*cw2-o2;if(x<-cw2||x>W)continue;const ch=m2[i%m2.length];if(ch!==' ')PX(ch,Math.round(x),H-12+Math.round(Math.sin(i*0.8+t/200)*2),sm,0.45);}}
 
 /* ================= VISUALIZER (Keygen-Stil) =================
@@ -3825,14 +3825,14 @@ const KG_LOGO=[
 /* Block-Logo (eigene 5×5-Glyphen), gezeichnet als dicke Pixel mit Schatten – typischer NFO-Look */
 const KG_GLY={M:['10001','11011','10101','10001','10001'],A:['01110','10001','11111','10001','10001'],R:['11110','10001','11110','10010','10001'],
   Y:['10001','01010','00100','00100','00100'],J:['00111','00010','00010','10010','01100'],N:['10001','11001','10101','10011','10001'],
-  E:['11111','10000','11110','10000','11111'],X:['10001','01010','00100','01010','10001'],'.':['00000','00000','00000','00000','00100'],' ':['00000','00000','00000','00000','00000'],'_':['00000','00000','00000','00000','11111']};
+  E:['11111','10000','11110','10000','11111'],X:['10001','01010','00100','01010','10001'],'.':['00000','00000','00000','00000','00100'],' ':['00000','00000','00000','00000','00000'],'_':['00000','00000','00000','00000','11111'],'-':['00000','00000','11111','00000','00000']};
 function kgLogo(txt0,cx,y,cell,t){const w=txt0.length*6*cell-cell;let x=Math.round(cx-w/2);
   for(const [ci,ch] of [...txt0].entries()){const G=KG_GLY[ch]||KG_GLY[' '];const wob=Math.round(Math.sin(t/260+ci*0.7)*cell*0.6);
     for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(G[r][c]==='1'){const px=x+c*cell,py=y+r*cell+wob;tone(px+1,py+1,cell,cell,0.6);box(px,py,cell-1,cell-1);}
     x+=6*cell;}
   return 5*cell;}
-const KG_NFO=['.:[ mary_jane.exe ]:.','','RELEASE ..... Pharmacy Finder v1.0','PLATFORM .... T-Embed CC1101 Plus','TYPE ........ Rezept · Bestand · Status','DATE ........ 29.12.2026','','  ~ einfach. digital. deutschlandweit. ~'];
-const KG_SCROLL='   MARY_JANE.EXE PRESENTS ... THE POCKET PHARMACY FINDER ... MUSIC + CODE BY THE MARY.NOW CREW ... GREETINGS TO ALL .NOW-APOTHEKEN ... DREH DAS RAD FÜR DIE NÄCHSTE SZENE ...   ';
+const KG_NFO=['.:[ m-jane ]:.','','RELEASE ..... Pharmacy Finder v1.0','PLATFORM .... T-Embed CC1101 Plus','TYPE ........ Rezept · Bestand · Status','DATE ........ 29.12.2026','','  ~ einfach. digital. deutschlandweit. ~'];
+const KG_SCROLL='   M-JANE PRESENTS ... THE POCKET PHARMACY FINDER ... MUSIC + CODE BY THE MARY.NOW CREW ... GREETINGS TO ALL .NOW-APOTHEKEN ... DREH DAS RAD FÜR DIE NÄCHSTE SZENE ...   ';
 
 function kgStars(t,n){const out=[];for(let i=0;i<n;i++){const r=nugSeed('kg'+i),x0=(r()-0.5)*2,y0=(r()-0.5)*2,sp=0.3+r()*0.7;let z=1-((t/1000*sp*0.35+r())%1);
   const px=W/2+x0/z*W*0.25,py=H/2+y0/z*H*0.3;if(px<0||px>W||py<14||py>H)continue;const b=z<0.3?0:z<0.6?0.45:0.75;if(b)tone(Math.round(px),Math.round(py),1,1,b);else box(Math.round(px),Math.round(py),2,2);}}
@@ -3860,7 +3860,7 @@ function visualizerScreen(){const S={scene:0,t0:0,last:0,
     const B=this.buds(),p=P();
     if(this.scene===0){ /* NFO-Seite */
       const cell=p?3:H<150?4:5,ly=p?22:18;kgCopperBand(t,ly-4,ly+5*cell+6);
-      const lh=kgLogo('MARY JANE',W/2,ly,cell,t);let y=ly+lh+10;
+      const lh=kgLogo('M-JANE',W/2,ly,cell,t);let y=ly+lh+10;
       txt('+'+'-'.repeat(Math.max(4,Math.floor((W-24)/tw('-','s'))-2))+'+',W/2,y-8,{f:'s',a:'center',raw:1,tone:0.45});
       const shown=Math.floor(e/28);let c=0;const LH=p?11:H<150?9:10;
       KG_NFO.forEach((l,i)=>{const vis=l.slice(0,Math.max(0,shown-c));c+=l.length+2;txt(vis,10,y+i*LH,{f:'s',raw:1,tone:i===0?0:0.2});});
@@ -4068,7 +4068,7 @@ const HEX='0123456789ABCDEF';function hx(n,seed){let s='';for(let i=0;i<n;i++)s+
 const SAVER_MS=30000;
 
 /* --- Boot-Sequenz --- */
-function bootScreen(){const L=DEV==='jornada'?['MARY JANE OS  V0.1','STRONGARM SA-1110 206 MHZ','RAM 32 MB','DISPLAY 640X240','PCMCIA WLAN','CF-KARTE','TASTATUR','APOTHEKEN-DB','TLS 1.2']:['MARY JANE OS  V0.1','ESP32-S3 240 MHZ','PSRAM 8 MB','DISPLAY 320X170','CC1101 FUNK','WLAN 2.4 GHZ','LED-RING 8X','APOTHEKEN-DB','TLS 1.2'];
+function bootScreen(){const L=DEV==='jornada'?['M-JANE OS  V0.1','STRONGARM SA-1110 206 MHZ','RAM 32 MB','DISPLAY 640X240','PCMCIA WLAN','CF-KARTE','TASTATUR','APOTHEKEN-DB','TLS 1.2']:['M-JANE OS  V0.1','ESP32-S3 240 MHZ','PSRAM 8 MB','DISPLAY 320X170','CC1101 FUNK','WLAN 2.4 GHZ','LED-RING 8X','APOTHEKEN-DB','TLS 1.2'];
  return{raw:true,t0:0,done:false,enter(){this.t0=NOW;led('chase',2600,[180,255,220]);SND.tick();},
   press(){this.go();},long(){this.go();},go(){if(this.done)return;this.done=true;SND.ok();replace(startScreen());},
   draw(t){const e=(NOW-this.t0)/1000;if(e>3.1)return this.go();
@@ -4094,7 +4094,7 @@ function drawSaver(t){const cw=6,n=Math.ceil(W/cw);if(!PRAIN.cols||PRAIN.cols.le
  PRAIN.cols.forEach((c,i)=>{c.y+=c.v*dt;if(c.y>H+60){c.y=-ascHash(i,Math.floor(t/1000))*60;c.v=30+ascHash(i,Math.floor(t/700))*70;}
   for(let k=0;k<9;k++){const yy=c.y-k*7;if(yy<-8||yy>H)continue;g.fillStyle=k===0?'#000':toneStyle(0.25+k*0.08);g.fillText(HEX[Math.floor(ascHash(i,Math.floor(yy/7)+Math.floor(t/180))*16)],i*cw,yy);}});
  g.restore();const sc=P()?4:3,bw=sprW('bolt')*sc,bh=sprH('bolt')*sc,bx=W/2-bw/2,by=H/2-bh/2-8;box(bx-6,by-6,bw+12,bh+30,true);spr('bolt',bx,by,sc);
- ptxt('MARY JANE',W/2,by+bh+6,{size:8,a:'center'});if(Math.floor(t/600)%2)ptxt('> TASTE DRÜCKEN',W/2,by+bh+16,{size:6,a:'center',tone:0.4});}
+ ptxt('M-JANE',W/2,by+bh+6,{size:8,a:'center'});if(Math.floor(t/600)%2)ptxt('> TASTE DRÜCKEN',W/2,by+bh+16,{size:6,a:'center',tone:0.4});}
 
 /* --- Sende-Animation im Pixel-Stil --- */
 SPR.phone=['.#######.','#.......#','#.#####.#','#.#####.#','#.#####.#','#.#####.#','#.#####.#','#.......#','#...#...#','.#######.'];
