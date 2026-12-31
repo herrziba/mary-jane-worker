@@ -2606,6 +2606,9 @@ const SND={
   alarm(){melody([[1760,.09],[0,.04],[1760,.09],[0,.04],[1760,.09],[0,.14],[2093,.22]],'square',0.9);},
   success(){melody([[523,.09],[659,.09],[784,.09],[1046,.18],[0,.05],[784,.08],[1046,.3]],'square');},
   msg(){melody([[1318,.06],[1760,.1]],'triangle');},
+  boot(){melody([[659,.07],[988,.07],[1319,.07],[1976,.2]],'triangle',0.9);},
+  zap(){beep(1800,0.03,'square',0.6);beep(2600,0.04,'square',0.6,0.03);beep(3600,0.07,'square',0.5,0.06);},
+  line(){beep(2200,0.015,'square',0.25);},
 };
 
 /* ---------- LED-Ring (WS2812 x8) ---------- */
@@ -2613,6 +2616,10 @@ const NLED=8,ledEls=[];
 (function(){const ring=document.getElementById('ring');for(let i=0;i<NLED;i++){const a=-Math.PI/2+i*2*Math.PI/NLED,e=document.createElement('div');e.className='led';
   e.style.left=(202+Math.cos(a)*180)+'px';e.style.top=(202+Math.sin(a)*180)+'px';ring.appendChild(e);ledEls.push(e);}})();
 let ledFx={type:'off'};
+/* Akzentfarbe des LED-Rings = gewählte Display-Farbe (Standard: Blitz-Gelb) */
+function LEDACC(){const P0=(typeof PALS!=='undefined'&&PALS[st.pal])||null;if(!P0||st.pal==='std'||st.pal==='flash')return[244,242,14];return P0.ink.slice();}
+const LW={pos:0,t:-9999};function ledWheel(d){LW.pos=(LW.pos+(d>0?1:-1)+NLED)%NLED;LW.t=NOW;}
+function hsv(h,s,v){const f=(n,k=(n+h/60)%6)=>v-v*s*Math.max(Math.min(k,4-k,1),0);return[f(5)*255,f(3)*255,f(1)*255];}
 function led(type,ms,color){ledFx={type,until:NOW+(ms||1000),color:color||[255,255,255],t0:NOW};}
 let ledPulse=null; // vom Visualizer gesetzt
 function drawLeds(){const k=st.led/5;let cols=[];
@@ -2622,8 +2629,12 @@ function drawLeds(){const k=st.led/5;let cols=[];
     if(f.type==='blink'){const on=Math.floor(t/120)%2===0;if(on)cols=cols.map(()=>f.color);}
     if(f.type==='chase'){const p=Math.floor(t/70)%NLED;for(let j=0;j<3;j++)cols[(p-j+NLED)%NLED]=f.color.map(c=>c*(1-j*0.35));}
     if(f.type==='solid')cols=cols.map(()=>f.color);
-    if(f.type==='spin'){const p=Math.floor(t/90)%NLED;cols[p]=f.color;}
+    if(f.type==='spin'){const p=Math.floor(t/90)%NLED;cols[p]=f.color;cols[(p+NLED-1)%NLED]=f.color.map(c=>c*0.35);}
+    if(f.type==='fill'){const n=Math.min(NLED,Math.floor(t/(f.until-f.t0)*NLED)+1);for(let j=0;j<n;j++)cols[j]=f.color;}
   }else if(ledPulse){cols=ledPulse;}
+  else{ /* Ruhe: sanftes Atmen in der Akzentfarbe, beim Drehen läuft ein Punkt mit */
+    const ac0=st.pal==='flash'?hsv((NOW/8)%360,1,1):LEDACC(),br=0.08+0.07*(0.5+0.5*Math.sin(NOW/900));cols=cols.map(()=>ac0.map(c=>c*br));
+    const age=NOW-LW.t;if(age<1200){const a=1-age/1200;cols[LW.pos]=ac0.map(c=>Math.max(c*br,c*a));const pr=(LW.pos+NLED-1)%NLED,nx=(LW.pos+1)%NLED;[pr,nx].forEach(j=>cols[j]=ac0.map(c=>Math.max(c*br,c*a*0.3)));}}
   cols.forEach((c,i)=>{const r=c[0]*k|0,gg=c[1]*k|0,b=c[2]*k|0,on=r+gg+b>10;
     ledEls[i].style.background=on?`rgb(${Math.min(255,r+30)},${Math.min(255,gg+30)},${Math.min(255,b+30)})`:'rgba(40,44,48,.7)';
     ledEls[i].style.boxShadow=on?`0 0 18px 6px rgba(${r},${gg},${b},.8),0 0 0 2px rgba(255,255,255,.15)`:'0 0 0 2px rgba(255,255,255,.08)';});}
@@ -2647,7 +2658,7 @@ function home(){while(STACK.length>1){const s=STACK.pop();s.exit&&s.exit();}}
 /* ---------- Eingabe (Drehgeber) ---------- */
 const IN={down:false,downAt:0,longFired:false,pend:null,lastTap:0,rotDuring:false};
 function fire(ev,arg){const s=cur();if(!s)return;
-  if(ev==='turn'){if(s.turn){s.turn(arg);}return;}
+  if(ev==='turn'){ledWheel(arg);if(s.turn){s.turn(arg);}return;}
   if(ev==='press'){s.press&&s.press();return;}
   if(ev==='dbl'){if(s.dbl)s.dbl();else if(s.press){s.press();}return;}
   if(ev==='long'){if(s.long){s.long();}else{SND.back();pop();}return;}}
@@ -3203,7 +3214,7 @@ function aesStart(t,p){
     if(k>=1&&(e<3.2||Math.floor(t/550)%2))txt(s0,W/2,yy+4,{f:'s',a:'center'});}}
 
 function startScreen(){return{long(){},
-  press(){SND.ok();led('chase',600,[232,106,28]);pinGate(()=>push(mainMenu()));},
+  press(){SND.boot();led('chase',700,LEDACC());pinGate(()=>push(mainMenu()));},
   draw(t){const p=P(),hz=p?236:118;
     if(st.skin==='aes'){aesStart(t,p);return;}
     const fl=Math.sin(t/900)*4,cyM=Math.round(H/2);
@@ -3273,7 +3284,7 @@ function apoPicker(o){ // o.onPick(apoIndex,km), o.title, o.step
     {label:'Letzte PLZ: '+(st.lastPlz||'22765'),on:()=>push(apoList({...o,step:o.step2||o.step,list:aposForPlz(st.lastPlz||'22765'),sub:'PLZ '+(st.lastPlz||'22765')}))}]});}
 /* Apotheken-Scan nach PLZ-Eingabe: Radar mit Treffern */
 function apoScan(o){const D=2600,found=o.list.slice(0,6);return{t0:0,done:false,beeps:0,
-  enter(){this.t0=NOW;SND.tick();led('chase',D,[232,106,28]);},
+  enter(){this.t0=NOW;SND.tick();led('chase',D,LEDACC());},
   press(){if(!this.done){this.done=true;SND.ok();o.next();}},long(){SND.back();pop();},
   update(){const e=NOW-this.t0;const n=Math.min(found.length,Math.floor(e/(D*0.7)*found.length));
     if(n>this.beeps){this.beeps=n;SND.tick();}if(e>D&&!this.done){this.done=true;SND.ok();o.next();}},
@@ -3293,7 +3304,7 @@ function apoScan(o){const D=2600,found=o.list.slice(0,6);return{t0:0,done:false,
       txt(n+' gefunden',x,92,{f:'l'});const bw=W-x-14;frame(x,126,bw,8);box(x+2,128,Math.min(1,e/D)*(bw-4),4);}}}}
 function apoList(o){return listScreen({title:o.title,step:o.step,rh:26,top:()=>{txt(o.sub,6,16,{f:'s'});if(o.list.some(x=>x.a.express)){const w=tw('Express-Apotheke','s');expBolt(W-14-w,19,false);txt('Express-Apotheke',W-8,16,{f:'s',a:'right'});}return 26;},
   /* Blitz-Apotheken (Express-Service: sofort bearbeitet, direkt abholbereit) zuerst und hervorgehoben */
-  items:o.list.slice().sort((p,q)=>(q.a.express?1:0)-(p.a.express?1:0)||p.km-q.km).map(x=>({label:x.a.n,bolt:!!x.a.express,hl:!!x.a.express,badge:x.a.express&&!x.a.off?{t:'EXPRESS',c:'#f4f20e'}:null,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:(x.a.express?'sofort abholbereit · ':'')+x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>o.onPick(x.a,x.i,x.km)}))});}
+  items:o.list.slice().sort((p,q)=>(q.a.express?1:0)-(p.a.express?1:0)||p.km-q.km).map(x=>({label:x.a.n,bolt:!!x.a.express,hl:!!x.a.express,badge:x.a.express&&!x.a.off?{t:'EXPRESS',c:'#f4f20e'}:null,right:x.a.off?'nicht verfügbar':kmStr(x.km),sub:x.a.off?x.a.ort:(x.a.express?'sofort abholbereit · ':'')+x.a.plz+' '+x.a.ort,disabled:!!x.a.off,why:'Diese Apotheke ist noch nicht verfügbar',on:()=>{if(x.a.express){SND.zap();led('blink',420,[244,242,14]);}o.onPick(x.a,x.i,x.km);}}))});}
 
 /* ---------- Bestand ---------- */
 function bestandStart(){return apoPicker({title:'BESTAND',onPick:(a,i)=>push(bestandList(i))});}
@@ -3362,7 +3373,7 @@ let notifT=0,notifStep=0;
 BG.push(dt=>{if(!st.notif){notifT=0;return;}notifT+=dt;if(notifT<10000)return;notifT=0;
   let m;if(notifStep<NEWS.length){m={k:'NEU',p:NEWS[notifStep]};}else{m={k:'WIEDER DA',p:NEWS[irnd(0,NEWS.length-1)]};}notifStep++;
   st.msgs=(st.msgs||[]).slice(-19).concat([{k:m.k,n:m.p.n,t:Date.now()}]);save();
-  SND.alarm();led('blink',1800,[232,106,28]);shake(400);push(alertScreen(m));});
+  SND.alarm();led('blink',1800,LEDACC());shake(400);push(alertScreen(m));});
 function alertScreen(m){return{press(){SND.ok();pop();},long(){SND.back();pop();},
   draw(t){const inv=!SK().line&&Math.floor((NOW-this._t0)/180)%2===0&&NOW-this._t0<1400;if(inv)box(0,0,W,H);
     const a=APOS[st.homeApo]||APOS[0];let y=P()?40:10;txt('◆ '+m.k+' ◆',W/2,y,{f:'l',a:'center',white:inv});y+=32;
@@ -3395,7 +3406,7 @@ function sliderScreen(title,get,set,min,max,label){return{turn(d){const v=clamp(
 function brightScreen(){return listScreen({title:'HELLIGKEIT',items:[
   {label:'Display',right:()=>st.bright+'/5',on:()=>push(sliderScreen('DISPLAY',()=>st.bright,v=>st.bright=v,1,5,v=>'Display '+v+'/5'))},
 ].concat(PAD?[]:[
-{label:'LED-Ring',right:()=>st.led?st.led+'/5':'aus',on:()=>push(sliderScreen('LED-RING',()=>st.led,v=>{st.led=v;led('chase',800,[232,106,28]);},0,5,v=>v?'LEDs '+v+'/5':'LEDs aus'))}])});}
+{label:'LED-Ring',right:()=>st.led?st.led+'/5':'aus',on:()=>push(sliderScreen('LED-RING',()=>st.led,v=>{st.led=v;led('chase',800,LEDACC());},0,5,v=>v?'LEDs '+v+'/5':'LEDs aus'))}])});}
 function volScreen(){return sliderScreen('LAUTSTÄRKE',()=>st.vol,v=>{st.vol=v;beep(880,0.06);},0,5,v=>v?'Lautstärke '+v+'/5':'Ton aus');}
 function displayScreen(){return listScreen({title:'ANZEIGE',items:()=>[
   {label:'Querformat',kind:'radio',val:st.orient!=='port',on:()=>{st.orient='land';save();applyView();}},
@@ -3656,7 +3667,7 @@ function wowSend(o){return{noLong:true,t0:0,lt:0,
   enter(){this.t0=NOW;this.lt=NOW;this.last=0;this.hit=false;this.ok=false;FX.length=0;led('spin',2200,[0,160,255]);},
   pts(){return P()?{A:[W/2,H-70],B:[W/2,78]}:{A:[46,H/2+12],B:[W-46,H/2+12]};},
   path(k){const {A,B}=this.pts();const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;const cx=P()?mx+60:mx,cy=P()?my:my-70;const u=1-k;return[u*u*A[0]+2*u*k*cx+k*k*B[0],u*u*A[1]+2*u*k*cy+k*k*B[1]];},
-  update(){const e=(NOW-this.t0)/1000,{B}=this.pts();
+  update(){const e=(NOW-this.t0)/1000,{B}=this.pts();if(!this.hit&&ledFx.type==='spin')ledFx.until=NOW+400;
     const T=(!PAD&&window.SEND_T)||{hit:2.3,ok:2.75,done:3.1};const adult=!PAD&&!!window.SEND_T;if(!adult&&e>0.7&&e<T.hit&&NOW-this.last>95){this.last=NOW;beep(420+((e-0.7)%1.6)*700,0.03,'square',0.45);}
     const cf=!SEND_FX[st.skin]||CONF_THEMES.has(st.skin);
     if(e>=T.hit&&!this.hit){this.hit=true;shake(320);if(cf)fxBurst(B[0],B[1],46,140,CONF);led('blink',500,[255,255,255]);if(adult){beep(392,0.22,'sine',0.5);beep(587,0.4,'sine',0.4,0.1);}else{beep(1760,0.06);beep(2637,0.1,'square',1,0.06);}}
@@ -3849,14 +3860,18 @@ function kgSine(t,y0,amp){const big=H<150?12:14;g.save();g.font=window.PXF?PXF(b
 function kgBuds(t,list){const n=list.length;list.forEach((p,k)=>{const a=t/1800+k/n*Math.PI*2,z=Math.sin(a),r=W*0.3,sz=Math.round((H<150?44:56)*(0.7+0.3*(z+1)/2));
   const x=W/2+Math.cos(a)*r-sz/2,y=H*0.42+Math.sin(a*2)*8-sz/2+z*6;const cv=nugRender(p,t+k*900);if(cv){cg.save();cg.imageSmoothingEnabled=false;cg.globalAlpha=0.55+0.45*(z+1)/2;cg.drawImage(cv,Math.round(x),Math.round(y),sz,sz);cg.restore();}});}
 
+/* LED-Ring tanzt zur Musik: Regenbogen, Helligkeit je Frequenzband */
+function kgLeds(t){if(!ANALYSER||!KG.on){ledPulse=Array.from({length:NLED},(_,i)=>hsv((t/12+i*45)%360,1,0.35));return;}
+  const d=new Uint8Array(ANALYSER.frequencyBinCount);ANALYSER.getByteFrequencyData(d);
+  ledPulse=Array.from({length:NLED},(_,i)=>{const v=d[2+i*6]/255;return hsv((t/10+i*45)%360,1,0.15+0.85*v*v);});}
 function visualizerScreen(){const S={scene:0,t0:0,last:0,
   buds(){const ai=REAL[st.homeApo]?st.homeApo:0;return (REAL[ai]||[]).filter(p=>p.im).slice(0,5);},
   enter(){this.t0=NOW;if(st.vol)kgStart();else toast(TR('Lautstärke ist aus – unter Einstellungen einschalten'),2600);},
-  exit(){kgStop();},resume(){if(st.vol&&!KG.on)kgStart();},
+  exit(){kgStop();ledPulse=null;},resume(){if(st.vol&&!KG.on)kgStart();},
   turn(d){this.scene=(this.scene+(d>0?1:2))%3;this.t0=NOW;SND.tick();},
   press(){if(KG.on){kgStop();toast(TR('Musik aus'),1000);}else if(st.vol){kgStart();toast(TR('Musik an'),1000);}else toast(TR('Lautstärke ist aus'),1500);},
-  long(){kgStop();SND.back();pop();},
-  draw(t){const e=NOW-this.t0;if(e>14000){this.scene=(this.scene+1)%3;this.t0=NOW;}
+  long(){kgStop();ledPulse=null;SND.back();pop();},
+  draw(t){const e=NOW-this.t0;kgLeds(t);if(e>14000){this.scene=(this.scene+1)%3;this.t0=NOW;}
     const B=this.buds(),p=P();
     if(this.scene===0){ /* NFO-Seite */
       const cell=p?3:H<150?4:5,ly=p?22:18;kgCopperBand(t,ly-4,ly+5*cell+6);
@@ -4069,11 +4084,11 @@ const SAVER_MS=30000;
 
 /* --- Boot-Sequenz --- */
 function bootScreen(){const L=DEV==='jornada'?['M-JANE OS  V0.1','STRONGARM SA-1110 206 MHZ','RAM 32 MB','DISPLAY 640X240','PCMCIA WLAN','CF-KARTE','TASTATUR','APOTHEKEN-DB','TLS 1.2']:['M-JANE OS  V0.1','ESP32-S3 240 MHZ','PSRAM 8 MB','DISPLAY 320X170','CC1101 FUNK','WLAN 2.4 GHZ','LED-RING 8X','APOTHEKEN-DB','TLS 1.2'];
- return{raw:true,t0:0,done:false,enter(){this.t0=NOW;led('chase',2600,[180,255,220]);SND.tick();},
+ return{raw:true,t0:0,done:false,enter(){this.t0=NOW;this.n=0;led('fill',2900,LEDACC());SND.tick();},
   press(){this.go();},long(){this.go();},go(){if(this.done)return;this.done=true;SND.ok();replace(startScreen());},
   draw(t){const e=(NOW-this.t0)/1000;if(e>3.1)return this.go();
    if(e<0.28){const k=e/0.28,h=Math.max(1,H*Math.pow(k,3)),w=W*Math.min(1,k*2.2);box(W/2-w/2,H/2-h/2,w,h);return;}
-   const p=P(),sz=p?6:8,lh=p?9:11,x0=6;let y=6;const n=Math.min(L.length,Math.floor((e-0.3)/0.2)+1);
+   const p=P(),sz=p?6:8,lh=p?9:11,x0=6;let y=6;const n=Math.min(L.length,Math.floor((e-0.3)/0.2)+1);if(n>this.n){this.n=n;SND.line();}
    for(let i=0;i<n;i++){const s=L[i];ptxt(s,x0,y,{size:sz});if(i>0){const ok=e-0.3-i*0.2>0.12;const st=ok?'[OK]':(Math.floor(t/90)%2?'[..]':'[. ]');
       const sw=pw(st,sz),lw=pw(s,sz);ptxt(st,W-6,y,{size:sz,a:'right'});let dx=x0+lw+4;g.fillStyle=toneStyle(0.55);while(dx<W-10-sw){g.fillRect(dx,y+sz-2,1,1);dx+=3;}}
      y+=lh;if(i===0)y+=2;}
