@@ -31,8 +31,19 @@ esp-web-install-button button[slot=activate]:hover{filter:brightness(1.1)}
   <p class="sub">Firmware aufs Gerät spielen – direkt aus dem Browser, ohne Download.</p>
 
   <div class="box">
+    <h2>&gt; m-jane Demo v0.1</h2>
+    <p>Boot, Startbild, Hauptmenü, Bestand, Rezept als Demo (<b>es wird nichts gesendet</b>), Spiel Ring-Out, Visualizer mit Musik, LED-Ring und Lautsprecher.</p>
+    <esp-web-install-button manifest="m-jane.json">
+      <button slot="activate">&gt; Demo flashen</button>
+      <span slot="unsupported" class="warn">Dein Browser kann das nicht. Bitte Chrome oder Edge am Mac/PC benutzen.</span>
+      <span slot="not-allowed" class="warn">Nur über https möglich.</span>
+    </esp-web-install-button>
+    <p style="margin:14px 0 0;color:var(--dim)">Bedienung: Rad drehen = wählen · drücken = OK · lang drücken = zurück. Zurück zur Werks-Firmware geht jederzeit über den Knopf unten.</p>
+  </div>
+
+  <div class="box">
     <h2>&gt; Werks-Firmware von LILYGO (Black-Screen-Fix)</h2>
-    <p>Bringt das Display wieder zum Laufen. m-jane kommt später auf demselben Weg.</p>
+    <p>Falls etwas schiefgeht: bringt das Gerät in den Auslieferungszustand zurück.</p>
     <esp-web-install-button manifest="lilygo.json">
       <button slot="activate">&gt; Firmware aufspielen</button>
       <span slot="unsupported" class="warn">Dein Browser kann das nicht. Bitte Chrome oder Edge am Mac/PC benutzen.</span>
@@ -44,9 +55,9 @@ esp-web-install-button button[slot=activate]:hover{filter:brightness(1.1)}
     <h2>&gt; So geht's</h2>
     <ol>
       <li>Gerät per USB-C <b>direkt an den Mac</b> stecken.</li>
-      <li>Hier auf <b>Firmware aufspielen</b> klicken.</li>
+      <li>Hier auf <b>Demo flashen</b> klicken.</li>
       <li>Im Fenster <b>„USB JTAG/serial debug unit“</b> wählen und <b>Verbinden</b> klicken.</li>
-      <li><b>Installieren</b> bestätigen. Das dauert ein paar Minuten – Kabel nicht ziehen.</li>
+      <li>„Gerät löschen“ anhaken, <b>Installieren</b> bestätigen. Das dauert ein paar Minuten – Kabel nicht ziehen.</li>
       <li>Wenn fertig: einmal hinten auf <b>RST</b> drücken. <span class="ok">Das Display sollte angehen.</span></li>
     </ol>
     <p style="margin:14px 0 0;color:var(--dim)">Klappt das Verbinden nicht: Mitte des Drehrads gedrückt halten, kurz RST drücken, Rad loslassen – dann nochmal versuchen.</p>
