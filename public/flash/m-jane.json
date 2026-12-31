@@ -1,6 +1,6 @@
 {
-  "name": "m-jane Demo v0.2 (ohne Bestellprozess)",
-  "version": "0.2.0-demo",
+  "name": "m-jane Demo v0.3 (ohne Bestellprozess)",
+  "version": "0.3.0-demo",
   "new_install_prompt_erase": true,
   "builds": [
     { "chipFamily": "ESP32-S3", "parts": [ { "path": "m-jane-demo.bin", "offset": 0 } ] }
