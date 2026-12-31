@@ -3054,7 +3054,7 @@ const EN={
 'drücken = weiter':'press = next','drücken = OK':'press = OK','drücken = zurück':'press = back','lang drücken = zurück':'long press = back',
 'Deine Anfrage wurde zur ärztlichen Prüfung übermittelt.':'Your request has been sent for medical review.','Alle Infos kommen per E-Mail an':'All details will be sent by e-mail to','ärztliche Prüfung':'medical review',
 'IN PRÜFUNG':'IN REVIEW','GEPRÜFT':'REVIEWED','ABGEHOLT':'PICKED UP','NICHT ABGEHOLT':'NOT PICKED UP',
-'In Prüfung':'In review','Farben':'Colours','Farben invertieren':'Invert colours','Schwarz (Standard)':'Black (default)','Flipper-Orange':'Pinball orange','Cyberpunk-Neongrün':'Cyberpunk neon green','Powerade-Blau':'Powerade blue','Subsero-Gelb':'Subsero yellow','Ultraviolett':'Ultraviolet','Flacker-Modus':'Flicker mode','Flacker-Modus an':'Flicker mode on','Visualizer':'Visualizer','Musik an':'Music on','Musik aus':'Music off','Lautstärke ist aus':'Volume is off','Lautstärke ist aus – unter Einstellungen einschalten':'Volume is off – turn it on in settings','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
+'In Prüfung':'In review','Farben':'Colours','Spiel: Ring-Out':'Game: Ring-Out','neu':'new','drücken = los':'press = go','rad drehen = schläger':'turn wheel = paddle','LEVEL GESCHAFFT':'LEVEL CLEAR','drücken = weiter':'press = next','drücken = nochmal':'press = retry','Farben invertieren':'Invert colours','Schwarz (Standard)':'Black (default)','Flipper-Orange':'Pinball orange','Cyberpunk-Neongrün':'Cyberpunk neon green','Powerade-Blau':'Powerade blue','Subsero-Gelb':'Subsero yellow','Ultraviolett':'Ultraviolet','Flacker-Modus':'Flicker mode','Flacker-Modus an':'Flicker mode on','Visualizer':'Visualizer','Musik an':'Music on','Musik aus':'Music off','Lautstärke ist aus':'Volume is off','Lautstärke ist aus – unter Einstellungen einschalten':'Volume is off – turn it on in settings','Rad drehen = Blüte wählen':'turn wheel = select flower','Kreuzung':'Cross','drücken = zurück zoomen':'press = zoom out','drücken = zoomen · lang = zurück':'press = zoom · long = back','PIN-Sperre':'PIN lock','PIN eingeben':'Enter PIN','GESPERRT':'LOCKED','Falsche PIN':'Wrong PIN','PIN festlegen':'Set PIN','PIN ändern':'Change PIN','PIN entfernen':'Remove PIN','PIN gespeichert':'PIN saved','PIN entfernt':'PIN removed','Aktuelle PIN':'Current PIN','PIN wiederholen':'Repeat PIN','Neue PIN (4 Ziffern)':'New PIN (4 digits)','PINs stimmen nicht überein':'PINs do not match','Arzt finden (QR-Code)':'Find a doctor (QR code)','Der Fragebogen wurde aktualisiert.':'The questionnaire was updated.','Bitte einmal neu ausfüllen.':'Please fill it in again.','Rezept ausgestellt':'Prescription issued','Als abgeholt markiert':'Marked as picked up','Rezept ausgestellt – bereit zur Abholung':'Prescription issued – ready for pickup','ABGEHOLT':'PICKED UP','bereit zur Abholung':'ready for pickup','drücken = abgeholt':'press = picked up','drücken = abgeholt · lang = zurück':'press = picked up · long = back','Geprüft':'Reviewed','Abgeholt':'Picked up','Nicht abgeholt':'Not picked up',
 'Meine Bestellungen sind erst nach dem Koppeln sichtbar.':'My orders are only visible after pairing.','THC · Bestand':'THC · stock',
 'Gekoppelt mit':'Paired with','Entkoppeln':'Unpair','Gerät wirklich entkoppeln? Gespeicherte Daten werden gelöscht.':'Really unpair the device? Saved data will be deleted.','Entkoppelt':'Unpaired',
 'Kopplung simulieren':'Simulate pairing','QR mit dem Handy scannen und Code bestätigen.':'Scan the QR with your phone and confirm the code.','Daten sind auf dem Gerät gespeichert.':'Data is stored on the device.',
@@ -3391,7 +3391,8 @@ function settingsMenu(){return listScreen({title:'EINSTELLUNGEN',rh:22,items:[
 ].concat(PAD||DEV==='jornada'?[]:[{label:'Anzeige',iw:26,icon:ico3('display',8),right:()=>st.orient==='port'?'Hoch':'Quer',on:()=>push(displayScreen())}]).concat([
   {label:'Sprache',iw:26,icon:ico3('display',8),right:()=>st.lang==='en'?'English':'Deutsch',on:()=>push(listScreen({title:'SPRACHE',items:()=>[{label:'Deutsch',kind:'radio',val:st.lang!=='en',on:()=>{st.lang='de';save();applyLangDom();}},{label:'English',kind:'radio',val:st.lang==='en',on:()=>{st.lang='en';save();applyLangDom();}}]}))},
   {label:'Lautstärke',iw:26,icon:ico3('sound',8),right:()=>st.vol?st.vol+'/5':'aus',on:()=>push(volScreen())},
-  {label:'Visualizer',iw:26,icon:ico3('sound',8),right:'♪',on:()=>push(visualizerScreen())}])});}
+  {label:'Visualizer',iw:26,icon:ico3('sound',8),right:'♪',on:()=>push(visualizerScreen())},
+  {label:'Spiel: Ring-Out',iw:26,icon:ico3('sound',8),right:()=>st.roHi?'HI '+st.roHi:'neu',on:()=>push(ringoutScreen())}])});}
 function myApoScreen(){return listScreen({title:'MEINE APOTHEKE',top:()=>{let y=17;wrap('Wähle deine Stammapotheke. Mit eingeschalteten Meldungen zeigt das Gerät an, wenn dort neue Ware eintrifft oder vergriffene Sorten wieder aufgefüllt werden.',W-12,'s').forEach(l=>{txt(l,6,y,{f:'s',tone:0.5});y+=10;});return y+3;},items:()=>[
   {label:'Meldungen',kind:'check',val:st.notif,right:()=>st.notif?'AN':'AUS',on:()=>{st.notif=!st.notif;notifT=0;if(st.notif){notifStep=0;toast('Test: alle 10 s eine Meldung',2000);}save();}}]
   .concat(APOS.map((a,i)=>({hidden:!!a.off,label:a.n,kind:'radio',val:st.homeApo===i,right:a.plz,on:()=>{st.homeApo=i;save();toast('Stammapotheke gesetzt');}})))});}
@@ -3888,6 +3889,78 @@ function visualizerScreen(){const S={scene:0,t0:0,last:0,
       if(cv){cg.save();cg.imageSmoothingEnabled=false;cg.drawImage(cv,Math.round((W-sz)/2),Math.round((H-sz)/2+6),sz,sz);cg.restore();}
       const nm=(B[k].n||'').toUpperCase();window.ptxt?ptxt(nm,W/2,H-14,{size:8,a:'center',raw:1}):txt(nm,W/2,H-14,{a:'center',raw:1});}
     kgSine(t,22,6);}};
+  return S;}
+
+/* ================= RING-OUT · Breakout im Kreis =================
+   Das Rad dreht den Schläger um den Ring, drücken = Ball abschießen, lang = zurück.
+   Steine sitzen als Ringsegmente in der Mitte. Eigene Umsetzung der Idee „Breakout rundherum“. */
+const RO_LEVELS=[
+  [{r:13,n:8,hp:1},{r:21,n:12,hp:1}],
+  [{r:12,n:6,hp:2},{r:20,n:12,hp:1},{r:28,n:16,hp:1}],
+  [{r:12,n:8,hp:2},{r:20,n:10,hp:2,gap:2},{r:28,n:16,hp:1},{r:36,n:20,hp:1,gap:2}],
+  [{r:11,n:6,hp:3},{r:19,n:12,hp:2},{r:27,n:16,hp:2,gap:3},{r:35,n:20,hp:1}],
+];
+const RO_COL=['#ff4d5e','#ffb020','#f4f20e','#2ee36f','#3aa0ff','#b060ff'];
+function ringoutScreen(){
+  const S={lvl:0,score:0,lives:3,state:'ready',pa:-Math.PI/2,pt:-Math.PI/2,bx:0,by:0,vx:0,vy:0,bricks:[],lt:0,msgT:0,hitT:0,spd:0,
+    geo(){const p=P();const cx=W/2,cy=p?H/2+6:H/2+6,R=Math.min(W,H-14)/2-6;return{cx,cy,R,sc:R/48};},
+    build(){const L=RO_LEVELS[this.lvl%RO_LEVELS.length],{sc}=this.geo();this.bricks=[];
+      L.forEach((ring,ri)=>{const n=ring.n,gap=ring.gap||0;for(let i=0;i<n;i++){if(gap&&i%gap===gap-1)continue;
+        this.bricks.push({r0:(ring.r-3.5)*sc,r1:(ring.r+3.5)*sc,a0:i/n*Math.PI*2+0.03,a1:(i+1)/n*Math.PI*2-0.03,hp:ring.hp+Math.floor(this.lvl/RO_LEVELS.length),c:RO_COL[ri%RO_COL.length]});}});
+      this.spd=(62+this.lvl*8)*sc*0.9;this.reset();},
+    reset(){this.state='ready';this.msgT=NOW;},
+    enter(){this.lt=NOW;this.build();this.hi=st.roHi||0;},
+    exit(){ledPulse=null;},
+    turn(d){this.pt+=d*0.16;},
+    press(){if(this.state==='ready'){this.launch();}else if(this.state==='over'){this.lvl=0;this.score=0;this.lives=3;this.build();SND.ok();}else if(this.state==='clear'){this.lvl++;this.build();SND.ok();}},
+    long(){ledPulse=null;SND.back();pop();},
+    launch(){const a=this.pa+Math.PI+(Math.random()-0.5)*0.5;this.vx=Math.cos(a)*this.spd;this.vy=Math.sin(a)*this.spd;this.state='play';SND.set();},
+    update(){const dt=Math.min(0.05,(NOW-this.lt)/1000);this.lt=NOW;const{cx,cy,R}=this.geo();
+      // Schläger folgt dem Rad weich
+      this.pa+=(this.pt-this.pa)*Math.min(1,dt*18);
+      const pr=R-2,half=0.36;
+      if(this.state==='ready'){this.bx=cx+Math.cos(this.pa)*(pr-5);this.by=cy+Math.sin(this.pa)*(pr-5);}
+      if(this.state==='play'){const steps=4;for(let s=0;s<steps;s++){this.bx+=this.vx*dt/steps;this.by+=this.vy*dt/steps;this.collide(cx,cy,pr,half);if(this.state!=='play')break;}}
+      this.leds(cx,cy);},
+    collide(cx,cy,pr,half){const dx=this.bx-cx,dy=this.by-cy,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),nx=dx/(r||1),ny=dy/(r||1);
+      // Steine
+      for(const b of this.bricks){if(b.hp<=0)continue;if(r<b.r0-1.5||r>b.r1+1.5)continue;let aa=(a+Math.PI*4)%(Math.PI*2);if(aa<b.a0||aa>b.a1)continue;
+        b.hp--;this.score+=b.hp>0?5:10;this.hitT=NOW;beep(520+b.r0*9,0.04,'square',0.6);if(b.hp<=0)fxBurst?.(this.bx,this.by,6,40,[b.c]);
+        const vr=this.vx*nx+this.vy*ny;const inner=Math.abs(r-b.r0)<Math.abs(r-b.r1);
+        if((inner&&vr>0)||(!inner&&vr<0)){this.vx-=2*vr*nx;this.vy-=2*vr*ny;}else{const tx=-ny,ty=nx,vt=this.vx*tx+this.vy*ty;this.vx-=2*vt*tx;this.vy-=2*vt*ty;}
+        if(this.bricks.every(q=>q.hp<=0)){this.state='clear';this.msgT=NOW;this.score+=100*this.lives;SND.success();led('chase',1600,[46,227,111]);this.saveHi();}
+        return;}
+      // Schläger
+      if(r>=pr-3&&r<=pr+2){let d=a-this.pa;d=((d+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;const vr=this.vx*nx+this.vy*ny;
+        if(Math.abs(d)<=half&&vr>0){const off=d/half,ang=a+Math.PI+off*0.9,sp=Math.min(this.spd*1.6,Math.hypot(this.vx,this.vy)*1.02);
+          this.vx=Math.cos(ang)*sp;this.vy=Math.sin(ang)*sp;this.bx=cx+nx*(pr-3.5);this.by=cy+ny*(pr-3.5);beep(880,0.03,'triangle',0.7);led('blink',140,LEDACC());}}
+      if(r>pr+9){this.lives--;fail();if(this.lives<=0){this.state='over';this.msgT=NOW;this.saveHi();}else this.reset();}},
+    saveHi(){if(this.score>(st.roHi||0)){st.roHi=this.score;save();}this.hi=st.roHi||0;},
+    leds(cx,cy){const cols=[];for(let i=0;i<NLED;i++)cols.push([0,0,0]);const ac=LEDACC();
+      // LED an der Stelle des Schlägers (oben = LED 0, im Uhrzeigersinn)
+      const k=((this.pa+Math.PI/2)/(Math.PI*2)*NLED%NLED+NLED)%NLED,i0=Math.floor(k),f=k-i0;
+      cols[i0]=ac.map(c=>c*(1-f));cols[(i0+1)%NLED]=ac.map(c=>c*f);
+      if(NOW-this.hitT<120)for(let i=0;i<NLED;i++)cols[i]=cols[i].map((c,j)=>Math.max(c,[255,255,255][j]*0.25));
+      ledPulse=cols;},
+    draw(t){const{cx,cy,R,sc}=this.geo(),p=P();
+      // Kopfzeile
+      txt('RING-OUT',6,3,{f:'s'});txt('LV '+(this.lvl+1),W/2,3,{f:'s',a:'center'});txt(String(this.score).padStart(5,'0'),W-6,3,{f:'s',a:'right'});
+      for(let i=0;i<this.lives;i++)box(6+i*7,H-7,5,5);txt('HI '+this.hi,W-6,H-10,{f:'s',a:'right',tone:0.4});
+      // Ring (gepunktet) und Schläger
+      g.save();g.strokeStyle='#000';g.lineWidth=1;g.setLineDash([1,3]);g.beginPath();g.arc(cx,cy,R-2,0,Math.PI*2);g.stroke();g.setLineDash([]);
+      g.lineWidth=4;g.lineCap='butt';g.beginPath();g.arc(cx,cy,R-2,this.pa-0.36,this.pa+0.36);g.stroke();g.restore();
+      // Steine farbig
+      cg.save();for(const b of this.bricks){if(b.hp<=0)continue;cg.globalAlpha=b.hp>1?1:0.85;cg.fillStyle=b.c;cg.beginPath();cg.arc(cx,cy,b.r1,b.a0,b.a1);cg.arc(cx,cy,b.r0,b.a1,b.a0,true);cg.closePath();cg.fill();
+        if(b.hp>1){cg.strokeStyle='#fff';cg.lineWidth=1;cg.stroke();}}cg.restore();
+      // Ball
+      box(Math.round(this.bx)-2,Math.round(this.by)-2,4,4);
+      if(window.fxDraw)fxDraw((NOW-(this._ft||NOW))/1000);this._ft=NOW;
+      // Meldungen
+      const blink=Math.floor(t/450)%2;
+      if(this.state==='ready'&&blink)txt('drücken = los',cx,cy+R*0.55,{f:'s',a:'center'});
+      if(this.state==='ready'&&this.lvl===0&&this.score===0)txt('rad drehen = schläger',cx,cy-R*0.62,{f:'s',a:'center',tone:0.35});
+      if(this.state==='clear'){txt('LEVEL GESCHAFFT',cx,cy-8,{f:'m',a:'center'});if(blink)txt('drücken = weiter',cx,cy+10,{f:'s',a:'center'});}
+      if(this.state==='over'){txt('GAME OVER',cx,cy-8,{f:'m',a:'center'});if(blink)txt('drücken = nochmal',cx,cy+10,{f:'s',a:'center'});}}};
   return S;}
 
 /* ================= FARBIGE ICONS (Farb-Skins) + Effekte ================= */
