@@ -84,6 +84,17 @@ export function createServer() {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
         return res.end(html);
       }
+      // Flash-Seite: Firmware per Web Serial aus dem Browser aufs Gerät
+      if (req.method === 'GET' && (p === '/flash' || p.startsWith('/flash/'))) {
+        if (p === '/flash') { res.writeHead(301, { Location: '/flash/' }); return res.end(); }
+        const name = p === '/flash/' ? 'index.html' : p.slice(7);
+        if (!/^[a-z0-9-]+\.(html|json|bin)$/.test(name)) return send(res, 404, { error: 'nicht gefunden' });
+        const file = new URL('../public/flash/' + name, import.meta.url);
+        let st; try { st = fs.statSync(file); } catch { return send(res, 404, { error: 'nicht gefunden' }); }
+        const type = name.endsWith('.html') ? 'text/html; charset=utf-8' : name.endsWith('.json') ? 'application/json' : 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        const rs = fs.createReadStream(file); rs.on('error', () => res.destroy()); return rs.pipe(res);
+      }
       // Produktbilder aus Sleekshop über den Worker (gleiche Herkunft für den Emulator)
       if (req.method === 'GET' && p === '/api/img') {
         let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { return send(res, 400, { error: 'u fehlt' }); }

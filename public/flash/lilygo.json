@@ -1,0 +1,8 @@
+{
+  "name": "LILYGO T-Embed CC1101 – Werks-Firmware (Black-Screen-Fix 2026-06-05)",
+  "version": "20260605",
+  "new_install_prompt_erase": false,
+  "builds": [
+    { "chipFamily": "ESP32-S3", "parts": [ { "path": "lilygo-werk.bin", "offset": 0 } ] }
+  ]
+}

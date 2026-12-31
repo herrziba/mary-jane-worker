@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>m-jane · Flash</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+:root{--b:#4aa8ff;--b2:#8cc8ff;--dim:#5f7d9a;--y:#f4f20e;--g:#2ee36f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:var(--b2);font:16px/1.6 ui-monospace,Menlo,Consolas,monospace;display:flex;justify-content:center;padding:40px 18px}
+main{max-width:720px;width:100%}
+.hdr{display:flex;justify-content:space-between;border-bottom:2px dashed rgba(74,168,255,.3);padding-bottom:8px;margin-bottom:34px}
+h1{font:italic 900 56px/1 system-ui,sans-serif;color:var(--b);text-shadow:0 0 18px rgba(74,168,255,.6);margin:0 0 6px}
+.sub{color:var(--dim);margin:0 0 30px}
+.box{border:1px solid rgba(74,168,255,.3);background:#030912;padding:22px 20px;margin-bottom:22px}
+.box h2{margin:0 0 12px;color:var(--y);font-size:18px}
+ol{margin:0;padding-left:22px}
+li{margin:0 0 8px}
+b{color:var(--b)}
+esp-web-install-button button[slot=activate]{background:var(--y);color:#000;border:0;font:800 18px ui-monospace,monospace;padding:16px 26px;cursor:pointer;box-shadow:0 0 20px rgba(244,242,14,.45)}
+esp-web-install-button button[slot=activate]:hover{filter:brightness(1.1)}
+.warn{color:#ff8f8f}
+.ok{color:var(--g)}
+</style>
+</head>
+<body>
+<main>
+  <div class="hdr"><span>~/m-jane/flash</span><span>usb</span></div>
+  <h1>m-jane</h1>
+  <p class="sub">Firmware aufs Gerät spielen – direkt aus dem Browser, ohne Download.</p>
+
+  <div class="box">
+    <h2>&gt; Werks-Firmware von LILYGO (Black-Screen-Fix)</h2>
+    <p>Bringt das Display wieder zum Laufen. m-jane kommt später auf demselben Weg.</p>
+    <esp-web-install-button manifest="lilygo.json">
+      <button slot="activate">&gt; Firmware aufspielen</button>
+      <span slot="unsupported" class="warn">Dein Browser kann das nicht. Bitte Chrome oder Edge am Mac/PC benutzen.</span>
+      <span slot="not-allowed" class="warn">Nur über https möglich.</span>
+    </esp-web-install-button>
+  </div>
+
+  <div class="box">
+    <h2>&gt; So geht's</h2>
+    <ol>
+      <li>Gerät per USB-C <b>direkt an den Mac</b> stecken.</li>
+      <li>Hier auf <b>Firmware aufspielen</b> klicken.</li>
+      <li>Im Fenster <b>„USB JTAG/serial debug unit“</b> wählen und <b>Verbinden</b> klicken.</li>
+      <li><b>Installieren</b> bestätigen. Das dauert ein paar Minuten – Kabel nicht ziehen.</li>
+      <li>Wenn fertig: einmal hinten auf <b>RST</b> drücken. <span class="ok">Das Display sollte angehen.</span></li>
+    </ol>
+    <p style="margin:14px 0 0;color:var(--dim)">Klappt das Verbinden nicht: Mitte des Drehrads gedrückt halten, kurz RST drücken, Rad loslassen – dann nochmal versuchen.</p>
+  </div>
+</main>
+</body>
+</html>
