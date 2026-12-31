@@ -4,11 +4,12 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { config } from './config.js';
 import { load, save } from './store.js';
+import { encrypt, decrypt } from './crypto.js';
 import { validateRequest } from './rules.js';
 import { runFlow, FlowError } from './flow.js';
 import { MaryNowSession, pharmacyList } from './marynow.js';
 import { FIELDS } from './questionnaire.js';
-import { getAccount, publicAccount, removeAccount, sessionFor } from './accounts.js';
+import { getAccount, publicAccount, removeAccount, sessionFor, migrateAccounts } from './accounts.js';
 import { startPairing, pairLogin, pairRegisterStart, pairRegisterVerify, PAIR_PAGE } from './pairing.js';
 import { getOrder, isSigned, isCanceled, sleekshopReady } from './sleekshop.js';
 import { checkBfarm, newOnMarket } from './bfarm.js';
@@ -22,11 +23,22 @@ function statusOf(r, now = Date.now()) {
   return r.signed ? 'Rezept ausgestellt' : 'In Prüfung';
 }
 
+// Datenschutz: Bestell-Inhalt (Apotheke, Sorten, Gramm, Summe) liegt nur verschlüsselt auf dem Server
+// und wird nach RETENTION_DAYS (Standard 7) automatisch gelöscht.
+function summaryOf(r) { try { return r.enc ? decrypt(r.enc) : (r.summary || null); } catch { return null; } }
+const EMPTY_SUM = { pharmacy: { name: '' }, items: [], totalG: 0, cartSum: null };
+export function loadRequests() {
+  const all = load('requests', []);const keep = Date.now() - config.retentionDays * 864e5;
+  let changed = false;
+  const out = all.filter(r => r.createdAt >= keep).map(r => { if (r.summary && !r.enc) { changed = true; const { summary, ...rest } = r; return { ...rest, enc: encrypt(summary) }; } return r; });
+  if (changed || out.length !== all.length) save('requests', out);
+  return out;
+}
 function publicRequest(r) {
-  const status = statusOf(r);
+  const status = statusOf(r);const sum = summaryOf(r) || EMPTY_SUM;
   const left = status === 'In Prüfung' && r.dryRun ? Math.max(0, Math.ceil((r.createdAt + config.reviewMinutes * 60e3 - Date.now()) / 60e3)) : 0;
-  return { id: r.id, createdAt: r.createdAt, status, minutesLeft: left, pharmacy: r.summary.pharmacy.name, totalG: r.summary.totalG,
-    items: r.summary.items.map(i => ({ name: i.cultivar || i.name, grams: i.grams })), cartSum: r.summary.cartSum,
+  return { id: r.id, createdAt: r.createdAt, status, minutesLeft: left, pharmacy: sum.pharmacy.name, totalG: sum.totalG,
+    items: sum.items.map(i => ({ name: i.cultivar || i.name, grams: i.grams })), cartSum: sum.cartSum,
     dryRun: r.dryRun, orderId: r.orderId || null, orderNumber: r.orderNumber || null, signedAt: r.signedAt || null, pickedUpAt: r.pickedUpAt || null,
     canMarkPickedUp: status === 'Rezept ausgestellt' };
 }
@@ -135,7 +147,7 @@ export function createServer() {
       // Ab hier nur mit Geräte-Schlüssel
       const device = deviceOf(req);
       if (!device) return send(res, 401, { error: 'Geräte-Schlüssel fehlt oder ungültig' });
-      const all = load('requests', []);
+      const all = loadRequests();
 
       // Kopplung
       if (req.method === 'POST' && p === '/api/pair/start') {
@@ -161,14 +173,14 @@ export function createServer() {
         catch (e) {
           if (!(e instanceof FlowError)) throw e;
           log('[ABBRUCH]', e.step, e.message, e.siteError || '');
-          if (e.trace) log('[ABLAUF]', e.trace.map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '));
+          if (e.trace) log('[ABLAUF]', e.trace.map(x => `${String(x.step).replace(/\?.*$/, '?…')} ${x.status} ${x.ms}ms`).join(' | '));
           return send(res, 422, { error: e.message, step: e.step, siteError: e.siteError || null, fields: e.fields || [], ...(e.available ? { available: e.available } : {}) });
         }
         finally { INFLIGHT.delete(device); }
-        const rec = { id: result.orderNumber ? '#' + result.orderNumber : '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), summary: result.summary, dryRun: result.dryRun, orderId: result.orderId || null, orderNumber: result.orderNumber || null };
+        const rec = { id: result.orderNumber ? '#' + result.orderNumber : '#' + String(Math.floor(1000 + Math.random() * 9000)), device, createdAt: Date.now(), enc: encrypt(result.summary), dryRun: result.dryRun, orderId: result.orderId || null, orderNumber: result.orderNumber || null };
         all.unshift(rec); save('requests', all.slice(0, 500));
-        log('[ABLAUF]', (result.trace || []).map(x => `${x.step} ${x.status} ${x.ms}ms`).join(' | '), '· gesamt', (result.trace || []).reduce((a, x) => a + (x.ms || 0), 0) + 'ms');
-        log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id, result.summary.pharmacy.name, result.summary.totalG + ' g', 'Summe', result.summary.cartSum);
+        log('[ABLAUF]', (result.trace || []).map(x => `${String(x.step).replace(/\?.*$/, '?…')} ${x.status} ${x.ms}ms`).join(' | '), '· gesamt', (result.trace || []).reduce((a, x) => a + (x.ms || 0), 0) + 'ms');
+        log(result.dryRun ? '[TROCKENLAUF]' : '[BESTELLT]', rec.id); // keine Apotheke, Sorten, Mengen oder Beträge im Protokoll
         return send(res, 201, { request: publicRequest(rec), quota: quotaFor(all, device), ...(result.dryRun ? { stoppedBefore: result.stoppedBefore, wouldSend: result.wouldSend, steps: result.trace } : {}) });
       }
       if (req.method === 'GET' && p === '/api/quota') return send(res, 200, quotaFor(all, device));
@@ -209,7 +221,7 @@ export function quotaFor(all, device) {
 // Rezept-Status: nur offene, echte Bestellungen, selten (Sleekshop nicht im Minutentakt belasten)
 export async function checkSigned(fetchImpl = fetch) {
   if (!sleekshopReady()) return { checked: 0, skipped: 'Sleekshop-Zugang fehlt' };
-  const all = load('requests', []);
+  const all = loadRequests();
   const open = all.filter(r => !r.dryRun && r.orderId && !r.signed && !r.canceled && !r.pickedUpAt && Date.now() - r.createdAt < 14 * 864e5);
   let signed = 0, canceled = 0;
   for (const r of open) {
@@ -243,6 +255,7 @@ function scheduleBfarm() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   createServer().listen(config.port, () => {
+    try { const n = migrateAccounts(); if (n) log('Konten auf verschlüsselte Form umgestellt:', n); loadRequests(); } catch (e) { log('Datenschutz-Umstellung:', e.message); }
     log(`mary-jane-worker läuft auf Port ${config.port} · Trockenlauf: ${config.dryRun ? 'AN' : 'AUS'} · Code: ${config.checkoutCode}`);
     if (process.env.BFARM_DISABLED !== 'true') scheduleBfarm();
     scheduleStatus();

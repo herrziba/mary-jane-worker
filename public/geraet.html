@@ -4392,7 +4392,7 @@ pairScreen=function(){const S={sel:0,info:null,start:null,err:null,last:0,
     if(this.err){ctext(this.err,40,'m');ctext('drücken = nochmal',H-14,'s');return;}
     if(!this.info){ctext('Verbinde mit Worker …',H/2-6,'m');return;}
     if(this.info.paired){txt('Gekoppelt mit mary.now-Konto',6,20,{f:'s'});let y=ctext(this.info.name||'',36,'l');ctext(this.info.email||'',y+2,'m');
-      if(!this.info.hasBirthday)ctext('Im Konto fehlt das Geburtsdatum – wird bei der Anfrage abgefragt.',y+20,'s');
+      if(this.info.hasBirthday===false)ctext('Im Konto fehlt das Geburtsdatum – wird bei der Anfrage abgefragt.',y+20,'s');
       ['OK','Entkoppeln'].forEach((l,i)=>{const yy=H-(p?44:40)+i*19,on=this.sel===i;if(on)abox(6,yy,W-12,17);else frame(6,yy,W-12,17);txt(l,W/2,yy+1,{a:'center',white:on});});return;}
     if(!this.start){ctext('Code wird erzeugt …',H/2-6,'m');return;}
     const left=Math.max(0,Math.round((this.start.until-Date.now())/1000)),mm=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');

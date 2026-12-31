@@ -13,7 +13,7 @@ Object.assign(process.env, {
 });
 const { config } = await import('../src/config.js');
 const { createServer, checkSigned } = await import('../src/server.js');
-const { load } = await import('../src/store.js');
+const { load, save } = await import('../src/store.js');
 
 const srv = createServer().listen(0);
 await new Promise(r => srv.once('listening', r));
@@ -52,8 +52,9 @@ await t('Falsches Passwort → 401', async () => {
 await t('Anmelden am Handy → Gerät gekoppelt, Passwort verschlüsselt gespeichert', async () => {
   const r = await j('/koppeln/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: pair.code, email: 'kunde@example.com', password: 'geheim123' }) });
   assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.name, 'Test Kunde');
-  const st = await j('/api/pair', { headers: KEY }); assert.equal(st.body.paired, true); assert.equal(st.body.email, 'k…@example.com');
+  const st = await j('/api/pair', { headers: KEY }); assert.equal(st.body.paired, true); assert.equal(st.body.email, 'k…@e…');
   const raw = JSON.stringify(load('accounts', {})); assert.ok(!raw.includes('geheim123'));
+  assert.ok(!raw.includes('kunde@example.com'), 'E-Mail im Klartext'); assert.ok(!raw.includes('Kunde'), 'Name im Klartext'); assert.ok(!/profile|cookies/.test(raw), 'Profil/Cookies im Klartext');
 });
 await t('Code ist danach verbraucht', async () => {
   const r = await j('/koppeln/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: pair.code, email: 'kunde@example.com', password: 'geheim123' }) });
@@ -152,6 +153,13 @@ await t('Tageslimit: Anzeige über /api/quota, danach 429', async () => {
 await t('Entkoppeln', async () => {
   const r = await j('/api/pair', { method: 'DELETE', headers: KEY2 }); assert.equal(r.body.removed, true);
   assert.equal((await j('/api/pair', { headers: KEY2 })).body.paired, false);
+});
+await t('Datenschutz: Anfragen liegen verschlüsselt und werden nach 7 Tagen gelöscht', async () => {
+  const raw = JSON.stringify(load('requests', []));
+  assert.ok(raw.length > 2); assert.ok(!/pharmacy|cultivar|totalG|cartSum/.test(raw), 'Bestell-Inhalt im Klartext');
+  const list = load('requests', []); list.push({ id: '#alt', device: 'x', createdAt: Date.now() - 8 * 864e5, enc: list[0].enc }); save('requests', list);
+  await j('/api/requests', { headers: KEY });
+  assert.ok(!load('requests', []).some(r => r.id === '#alt'), 'alte Anfrage nicht gelöscht');
 });
 
 srv.close(); mock.srv.close();

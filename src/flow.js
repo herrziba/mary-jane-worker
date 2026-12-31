@@ -49,7 +49,7 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
       const msg = name === 'coupon'
         ? `Die Kasse hat den CODE ${config.checkoutCode} abgelehnt${detail ? ' (' + detail + ')' : ''}.`
         : (SITE_ERRORS[code] || (detail ? `${e.message} – ${detail}` : e.message));
-      console.log('[mary.now]', name, e.status, JSON.stringify(e.data || null).slice(0, 500));
+      console.log('[mary.now]', name, e.status, (e.data && (e.data.error || e.data.code)) || ''); // nur Fehlercode, keine Inhalte
       throw new FlowError(name, msg, { siteError: code || null, fields: (e.data && e.data.fields) || [], trace: s.trace });
     }
   };
@@ -114,7 +114,7 @@ export async function runFlow(req, { base = config.marynowBase, fetchImpl = fetc
   state = await step('checkoutState', () => s.me()) || state;
   const kasse = st => st ? `Konto ${st.user ? 'angemeldet' : 'NICHT angemeldet'}, CODE ${st.hasCoupon ? 'drin' : 'fehlt'}, Summe ${st.cart ? st.cart.sum : '?'}` : 'kein Stand';
   if (state && state.canPayOnSite === false) {
-    console.log('[mary.now] canPayOnSite=false –', kasse(state), JSON.stringify((state.cart && state.cart.contents || []).map(c => [c.type, c.name, c.sum_price])));
+    console.log('[mary.now] canPayOnSite=false –', kasse(state));
     // einmal neu versuchen: CODE erneut einlösen, Stand neu holen
     try { await s.coupon(config.checkoutCode); } catch { /* schon drin */ }
     state = await s.me().catch(() => state);

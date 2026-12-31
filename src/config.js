@@ -21,6 +21,7 @@ export const config = {
   deviceKeys: (env.DEVICE_KEYS || 'test-device-key').split(',').map(s => s.trim()).filter(Boolean),
   // Wo der Worker seine Daten ablegt (auf Railway ein Volume einhängen, z. B. /data).
   dataDir: env.DATA_DIR || './data',
+  retentionDays: Number(env.RETENTION_DAYS || 7), // Anfragen nach so vielen Tagen löschen
   // Wie lange die ärztliche Prüfung in der Simulation dauert (Minuten).
   dailyLimit: Number(env.DAILY_LIMIT || 3),
   reviewMinutes: Number(env.REVIEW_MINUTES || 20),
