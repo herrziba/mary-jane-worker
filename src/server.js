@@ -107,6 +107,15 @@ export function createServer() {
         res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
         const rs = fs.createReadStream(file); rs.on('error', () => res.destroy()); return rs.pipe(res);
       }
+      // NFC-Collectibles: Seite, die sich auf dem Handy beim Scannen des Tags öffnet
+      if (req.method === 'GET' && p.startsWith('/c/')) {
+        const m = /^\/c\/([a-z0-9-]+)(\.jpg)?\/?$/.exec(p);
+        if (!m) return send(res, 404, { error: 'nicht gefunden' });
+        const file = new URL('../public/c/' + m[1] + (m[2] ? '.jpg' : '.html'), import.meta.url);
+        let st; try { st = fs.statSync(file); } catch { return send(res, 404, { error: 'unbekanntes Collectible' }); }
+        res.writeHead(200, { 'Content-Type': m[2] ? 'image/jpeg' : 'text/html; charset=utf-8', 'Content-Length': st.size, 'Cache-Control': m[2] ? 'public, max-age=86400' : 'no-cache' });
+        const rs = fs.createReadStream(file); rs.on('error', () => res.destroy()); return rs.pipe(res);
+      }
       // Produktbilder aus Sleekshop über den Worker (gleiche Herkunft für den Emulator)
       if (req.method === 'GET' && p === '/api/img') {
         let u; try { u = new URL(url.searchParams.get('u') || ''); } catch { return send(res, 400, { error: 'u fehlt' }); }
